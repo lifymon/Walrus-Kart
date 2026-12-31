@@ -57,28 +57,42 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       pointer-events: none; z-index: 13;
     }
     .rpg-slot {
-      display: flex; align-items: center; gap: 6px;
-      padding: 3px 9px 3px 4px; border-radius: 999px;
-      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.03em;
-      color: #f4f6fa; background: rgba(8, 10, 14, 0.86);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 2px 0 rgba(0,0,0,0.65);
+      display: flex; align-items: center; gap: 9px;
+      padding: 5px 12px 5px 5px; border-radius: 999px;
+      font-size: 0.77rem; font-weight: 800; letter-spacing: 0.04em;
+      color: #f8fafc; background: rgba(8, 10, 16, 0.90);
+      border: 1.5px solid rgba(245, 184, 53, 0.42);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.72);
       white-space: nowrap;
+      backdrop-filter: blur(4px);
     }
     .rpg-meta {
-      display: flex; flex-direction: column; line-height: 1.15;
+      display: flex; flex-direction: column; line-height: 1.18;
+    }
+    .rpg-top {
+      color: #ffd86b; font-weight: 900; letter-spacing: 0.05em;
+      text-shadow: 0 1px 0 #5c3a00;
     }
     .rpg-sub {
-      font-size: 0.54rem; font-weight: 700; opacity: 0.82; letter-spacing: 0.02em;
+      font-size: 0.67rem; font-weight: 800; letter-spacing: 0.03em;
+      color: #cbd5e1;
+    }
+    .rpg-spd {
+      font-size: 0.80rem; font-weight: 900; text-shadow: 0 1px 2px #000;
     }
     .rpg-slot.is-player {
-      color: #08090c; background: var(--gold);
-      border-color: #fff3c4; box-shadow: 0 0 10px rgba(245, 184, 53, 0.55);
+      color: #fff3c4;
+      background: linear-gradient(135deg, rgba(245,184,53,0.34), rgba(10,12,18,0.94));
+      border: 2px solid #f5b835;
+      box-shadow: 0 0 14px rgba(245, 184, 53, 0.5), 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .rpg-slot.is-player .rpg-top {
+      color: #ffe58f; text-shadow: 0 1px 0 #4d2e00, 0 0 8px rgba(245,184,53,0.45);
     }
     .rpg-portrait {
-      width: 24px; height: 24px; border-radius: 50%;
+      width: 31px; height: 31px; border-radius: 50%;
       object-fit: cover; background: #1e293b;
-      border: 1.5px solid #050608; flex-shrink: 0;
+      border: 2px solid #f5b835; flex-shrink: 0;
     }
     #hud-menu-btn {
       position: absolute; top: 10px; right: 12px;
@@ -306,6 +320,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
     }
     /* Hide race HUD & touch controls while in the open shed menu */
     body.in-menu #rpg-rank-bar, body.in-menu #hud-menu-btn, body.in-menu #hud, body.in-menu #minimap, body.in-menu #touch-controls, body.in-menu #mol-kettle-hud, body.in-menu #mol-craft-banner, body.in-menu #mid-lap-timer { display: none !important; }
+    #mol-kettle-hud { display: none !important; }
     .badge {
       font-size: 0.72rem; letter-spacing: 0.14em; color: var(--cyan);
       border: 1px solid rgba(34,227,255,0.45); border-radius: 999px;
@@ -458,8 +473,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         <div class="hub-group"></div>
         <div class="hub-group">
           <button class="hub-btn cyan" data-sub="sub-online" type="button">ONLINE</button>
-          <button class="hub-btn" data-sub="sub-api" type="button">API</button>
-          <button class="hub-btn" data-sub="sub-lb" type="button">LB</button>
+          
         </div>
       </div>
 
@@ -479,29 +493,30 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
 
 
-      <!-- Lower-Right Submenu: Simple Online Toggle -->
-      <div class="hub-submenu right" id="sub-online">
+      <!-- Lower-Right Submenu: Online Toggle + API Key Save -->
+      <div class="hub-submenu right" id="sub-online" style="bottom:224px;right:10px;width:min(240px,78vw);max-height:38vh;z-index:34;">
         <button class="slot-btn active" id="online-toggle-btn" type="button" style="width:100%;padding:8px 10px;margin-bottom:6px;border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,0.16);">✓ ONLINE: ON</button>
+        <div style="display:flex;gap:5px;margin-bottom:6px;">
+          <input id="api-key-input" type="password" placeholder="AIza... Gemini API key" style="flex:1;min-width:0;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
+          <button class="play-btn secondary" id="save-api-btn" type="button" style="padding:5px 10px;font-size:0.62rem;">SAVE</button>
+        </div>
         <div id="queue-status" style="color:var(--cyan);font-weight:700;">PLAY: 45s QUEUE → API → BOTS</div>
       </div>
 
-      <!-- Lower-Right Submenu: LEADERBOARD -->
-      <div class="hub-submenu right" id="sub-lb">
-        <div class="hub-sub-title">MAP / THEME BESTS</div>
+      <!-- Lower-Right Submenu: LEADERBOARD (same ~136px square footprint as the 3x3 map grid) -->
+      <div class="hub-submenu right show" id="sub-lb" style="bottom:72px;right:10px;width:142px;max-height:142px;padding:7px;overflow:hidden;border:2.5px solid #f5b835;box-shadow:0 0 18px rgba(245,184,53,0.32),0 8px 22px rgba(0,0,0,0.72);background:rgba(10,12,18,0.92);">
+        <div class="hub-sub-title" style="display:flex;align-items:center;gap:6px;color:#ffd86b;font-size:0.60rem;font-weight:900;letter-spacing:0.06em;margin-bottom:4px;text-shadow:0 1px 0 #5c3a00,0 0 10px rgba(245,184,53,0.45);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 4h12v5a6 6 0 0 1-12 0V4Z" fill="#f5b835" stroke="#fff3c4" stroke-width="1.6"/>
+            <path d="M9 19h6M12 15v4" stroke="#f5b835" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M4 6h2M18 6h2" stroke="#ffd86b" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>LEADERBOARD</span>
+        </div>
         <div id="lb-list" style="display:flex;flex-direction:column;gap:4px;"></div>
       </div>
 
-      <!-- Lower-Right Submenu: API -->
-      <div class="hub-submenu right" id="sub-api">
-        <div style="display:grid;gap:5px;">
-          <input id="api-key-input" type="password" placeholder="AIza... Gemini API key" style="padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
-          
-          <div style="display:flex;gap:5px;">
-            <button class="play-btn secondary" id="save-api-btn" type="button">SAVE</button>
-            <button class="play-btn secondary" id="test-api-btn" type="button">CALLOUT</button>
-          </div>
-        </div>
-      </div>
+
 
       <div id="hub-play-wrap">
         <button class="play-btn" id="play-btn" type="button">PLAY</button>
@@ -597,6 +612,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const lobsterLimit = { maxCharges: 3, used: 0, lap: 1, cooldown: 0 };
       let eStrips = []; let gravWells = []; let checkpoints = []; let nextCpIdx = 1; let shortcutBridge = null; let shortcutBoost = null; let shortcutRamp = null; let shortcutGroup = null;
       let extraShortcuts = [];
+      let roadTraps = [];
+      let homingProjectiles = [];
 
       function triggerStewPad(isElectronicStrip = false) {
         const isLobster = player && player.id === 'lobster';
@@ -658,10 +675,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const ONLINE_TOGGLE_KEY = 'walrus_online_enabled';
       let onlineEnabled = localStorage.getItem(ONLINE_TOGGLE_KEY) !== '0';
       const FB_CFG_STORAGE = 'walrus_fb_cfg', peerId = 'racer_' + Math.random().toString(36).slice(2, 8);
-      let activeUid = null, authReady = false, authSigningIn = false;
+      const DEFAULT_FB_CFG = { databaseURL: 'https://walrus-kart-default-rtdb.europe-west1.firebasedatabase.app' };
       const MP_TTL_MS = 6000;
-      let dbRef = null, lobbyRef = null, onlineRoom = 'shed-lobby', netSendTimer = 0, netModeLabel = 'BOTS';
-      let isRankedMatch = false, humanJoinedInLobby = false, lobbyCheckTimer = 0;
+      let activeUid = null, authSigningIn = false;
+      let dbRef = null, lobbyRef = null, onlineRoom = 'map-drain', netSendTimer = 0, lobbyCheckTimer = 0;
+      let isRankedMatch = false;
       const remoteRacers = new Map();
 
       function getWriteId() { return activeUid || null; }
@@ -671,9 +689,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (activeUid && pkt.id === activeUid) return;
         if (pkt.ts && (Date.now() - pkt.ts) > MP_TTL_MS) return;
         if (pkt.map && pkt.map !== selectedMap) return;
-        remoteRacers.set(pkt.id, { id: pkt.id, lastSeen: Date.now(), progress: Number(pkt.progress || 0), lap: Number(pkt.lap || 1) });
+        remoteRacers.set(pkt.id, { id: pkt.id, lastSeen: Date.now() });
         if (queueActive) {
-          humanJoinedInLobby = true;
           isRankedMatch = true;
           queueActive = false;
           queueTimer = 0;
@@ -693,7 +710,6 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         dbRef.on('child_removed', (snap) => { remoteRacers.delete(snap.key); });
       }
 
-      const DEFAULT_FB_CFG = { databaseURL: 'https://walrus-kart-default-rtdb.europe-west1.firebasedatabase.app' };
       function ensureAnonAuth() {
         try {
           if (typeof firebase === 'undefined' || !firebase.auth) return;
@@ -701,11 +717,9 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           auth.onAuthStateChanged((user) => {
             if (user && user.uid) {
               activeUid = user.uid;
-              authReady = true;
               if (onlineEnabled && dbRef) announceLobbyPresence();
             } else {
               activeUid = null;
-              authReady = false;
             }
           });
           if (!auth.currentUser && !authSigningIn) {
@@ -715,7 +729,6 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
                 authSigningIn = false;
                 if (cred && cred.user) {
                   activeUid = cred.user.uid;
-                  authReady = true;
                   if (onlineEnabled && dbRef) announceLobbyPresence();
                 }
               })
@@ -724,7 +737,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         } catch (_) {}
       }
 
-      function initOptionalFirebaseMp() {
+      function initFirebaseLobby() {
         try {
           if (typeof firebase === 'undefined' || !firebase.apps) return;
           const qp = new URLSearchParams(window.location.search).get('fb_db');
@@ -736,15 +749,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           onlineRoom = `map-${selectedMap}`;
           lobbyRef = firebase.database().ref(`rooms/${onlineRoom}`);
           dbRef = lobbyRef.child('racers');
-          netModeLabel = 'PRIO';
           bindRoomListeners();
           ensureAnonAuth();
         } catch (_) {
           dbRef = null;
-          netModeLabel = 'BOTS';
         }
       }
-      initOptionalFirebaseMp();
+      initFirebaseLobby();
 
       function announceLobbyPresence() {
         const uid = getWriteId();
@@ -755,6 +766,28 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           char: selectedChar,
           lap: player ? Number(player.lap || 1) : 1,
           progress: player ? Number((player.progress || 0).toFixed(3)) : 0,
+          ts: Date.now()
+        };
+        try {
+          const ref = dbRef.child(uid);
+          ref.onDisconnect().remove();
+          ref.set(pkt);
+        } catch (_) {}
+      }
+
+      function broadcastPlayerState() {
+        const uid = getWriteId();
+        if (!onlineEnabled || !dbRef || !uid || !player) return;
+        const pkt = {
+          id: uid,
+          map: selectedMap,
+          char: selectedChar,
+          lap: Number(player.lap || 1),
+          progress: Number((player.progress || 0).toFixed(3)),
+          x: Number(player.pos.x.toFixed(2)),
+          y: Number(player.pos.y.toFixed(2)),
+          z: Number(player.pos.z.toFixed(2)),
+          angle: Number(player.angle.toFixed(3)),
           ts: Date.now()
         };
         try {
@@ -780,11 +813,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           btn.style.borderColor = '#22c55e';
           btn.style.color = '#4ade80';
           btn.style.background = 'rgba(34,197,94,0.16)';
-          if (qEl && !queueActive) {
-            qEl.textContent = dbRef
-              ? `45s PRIO QUEUE (${selectedMap}) → API/BOTS FUN`
-              : 'NO DB CFG: 45s → API/BOTS FUN';
-          }
+          if (qEl && !queueActive) qEl.textContent = `45s PRIO QUEUE (${selectedMap}) → API/BOTS FUN`;
         } else {
           btn.textContent = '✕ ONLINE: OFF';
           btn.style.borderColor = 'rgba(255,255,255,0.25)';
@@ -804,9 +833,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           return;
         }
         if (queueActive) return;
-        initOptionalFirebaseMp();
+        initFirebaseLobby();
         remoteRacers.clear();
-        humanJoinedInLobby = false;
         isRankedMatch = false;
         queueActive = true;
         queueTimer = 45.0;
@@ -818,18 +846,19 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       const CHARS = {
-        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x8b5a2b, accent: 0xf5b835, dot: '#f5b835', maxSpeed: 49.0, accel: 20.5, brake: 34.0, turnRate: 1.85, grip: 0.90, offRoadFactor: 0.56, mass: 1.8 },
-        lobster: { name: 'LOBSTER', skill: 'STORM SNAP', laneBias: -8.5, cutChance: 0.78, color: 0xc81e1e, accent: 0xff5d5d, dot: '#ff5d5d', maxSpeed: 46.8, accel: 28.0, brake: 38.0, turnRate: 2.38, grip: 0.97, offRoadFactor: 0.62, mass: 1.15 },
-        ducky:   { name: 'DUCKY',   skill: 'GRASS CUT',  laneBias: -13.5,cutChance: 0.92, color: 0xeab308, accent: 0xfef08a, dot: '#facc15', maxSpeed: 45.2, accel: 25.0, brake: 36.0, turnRate: 2.25, grip: 0.93, offRoadFactor: 0.80, mass: 0.95 },
-        crow:    { name: 'CROW',    skill: 'APEX DIVE',  laneBias:  4.0, cutChance: 0.65, color: 0x2e1065, accent: 0xf5b835, dot: '#22e3ff', maxSpeed: 47.4, accel: 24.0, brake: 36.0, turnRate: 2.05, grip: 0.95, offRoadFactor: 0.62, mass: 1.0 }
+        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x9a5b28, accent: 0xffb703, dot: '#ffb703', maxSpeed: 49.0, accel: 20.5, brake: 34.0, turnRate: 1.85, grip: 0.90, offRoadFactor: 0.56, mass: 1.8 },
+        lobster: { name: 'LOBSTER', skill: 'STORM SNAP', laneBias: -8.5, cutChance: 0.78, color: 0xff1e1e, accent: 0xff3b30, dot: '#ff1e1e', maxSpeed: 46.8, accel: 28.0, brake: 38.0, turnRate: 2.38, grip: 0.97, offRoadFactor: 0.62, mass: 1.15 },
+        ducky:   { name: 'DUCKY',   skill: 'GRASS CUT',  laneBias: -13.5,cutChance: 0.92, color: 0xffe600, accent: 0xff9500, dot: '#ffe600', maxSpeed: 45.2, accel: 25.0, brake: 36.0, turnRate: 2.25, grip: 0.93, offRoadFactor: 0.80, mass: 0.95 },
+        crow:    { name: 'CROW',    skill: 'APEX DIVE',  laneBias:  4.0, cutChance: 0.65, color: 0x3b1899, accent: 0x22e3ff, dot: '#22e3ff', maxSpeed: 47.4, accel: 24.0, brake: 36.0, turnRate: 2.05, grip: 0.95, offRoadFactor: 0.62, mass: 1.0 }
       };
       const SECTORS = [{ color: '#22e3ff' }, { color: '#e879f9' }, { color: '#f5b835' }, { color: '#ff5d5d' }];
       const ITEMS = {
-        H2O: { label: 'H₂O', dur: 5.0, cls: 'ready-h2o' },
-        CO2: { label: 'CO₂', dur: 4.0, cls: 'ready-co2' },
-        CH4: { label: 'CH₄', dur: 4.0, cls: 'ready-ch4' },
-        ZAP: { label: 'ZAP', dur: 3.0, cls: 'ready-co2' },
-        SHD: { label: 'SHD', dur: 5.0, cls: 'ready-h2o' }
+        H2O: { label: 'H₂O·SPD', dur: 5.0, cls: 'ready-h2o' },
+        CH4: { label: 'CH₄·STR', dur: 4.5, cls: 'ready-ch4' },
+        ZAP: { label: 'ZAP·ATK', dur: 3.5, cls: 'ready-co2' },
+        TEA: { label: 'TEA·TRP', dur: 8.0, cls: 'ready-h2o' },
+        CO2: { label: 'CO₂·FRT', dur: 4.0, cls: 'ready-co2' },
+        SHD: { label: 'SHD·TRP', dur: 6.0, cls: 'ready-h2o' }
       };
       const ITEM_KEYS = ['H2O', 'CO2', 'CH4', 'ZAP', 'SHD'];
 
@@ -875,39 +904,80 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         bestHud.textContent = cb > 0 ? `BEST ${cb.toFixed(2)}s` : 'BEST --';
       }
       function loadLb() { try { return JSON.parse(localStorage.getItem(LB_KEY) || '{}') || {}; } catch (_) { return {}; } }
+      const remoteLbByMap = {};
+      function fetchFirebaseMapBest(mapId) {
+        if (!onlineEnabled || typeof firebase === 'undefined' || !firebase.database || !firebase.apps || !firebase.apps.length) return;
+        try {
+          firebase.database().ref(`leaderboards/${mapId}`).orderByChild('time').limitToFirst(1).once('value', (snap) => {
+            const val = snap.val();
+            if (!val) return;
+            const entries = Object.values(val).filter(x => x && Number(x.time) > 0);
+            if (!entries.length) return;
+            entries.sort((a, b) => Number(a.time) - Number(b.time));
+            const top = entries[0];
+            remoteLbByMap[mapId] = {
+              time: Number(top.time),
+              bestLap: Number(top.bestLap || (top.time / TOTAL_LAPS)),
+              char: (top.char || '').toUpperCase()
+            };
+            renderLb();
+          }).catch(() => {});
+        } catch (_) {}
+      }
+      function publishFirebaseRunBest(mapId, charId, totalTime, bestLap) {
+        const uid = getWriteId();
+        if (!onlineEnabled || !uid || typeof firebase === 'undefined' || !firebase.database || !firebase.apps || !firebase.apps.length) return;
+        try {
+          firebase.database().ref(`leaderboards/${mapId}/${uid}`).set({
+            time: Number(totalTime.toFixed(3)),
+            bestLap: Number(bestLap.toFixed(3)),
+            char: charId,
+            ts: Date.now()
+          }).catch(() => {});
+        } catch (_) {}
+      }
       function renderLb() {
         const el = document.getElementById('lb-list');
         if (!el) return;
         const meta = MAPS[selectedMap] || MAPS.drain;
         const lb = loadLb();
-        const mapPrefix = `${meta.name}·`;
         const mapEntries = Object.entries(lb)
-          .filter(([k, v]) => k.startsWith(mapPrefix) || (v && v.mapId === selectedMap))
+          .filter(([k, v]) => k.startsWith(`${meta.name}·`) || (v && v.mapId === selectedMap))
           .sort((a, b) => a[1].time - b[1].time);
-        const comboBest = getComboBest(selectedMap, selectedTheme, selectedChar);
-        const bestLap = mapEntries.length ? Number(mapEntries[0][1].bestLap || (mapEntries[0][1].time / TOTAL_LAPS)) : 0;
-        const best3Lap = mapEntries.length ? Number(mapEntries[0][1].time) : comboBest;
-        const headerHtml = `<div style="padding:5px 6px;margin-bottom:5px;border-radius:8px;background:rgba(34,227,255,0.10);border:1px solid rgba(34,227,255,0.35);">` +
-          `<div style="color:var(--cyan);font-weight:700;">${meta.name} · ${CHARS[selectedChar].name}</div>` +
-          `<div style="display:flex;justify-content:space-between;margin-top:2px;"><span>1-LAP</span><b style="color:var(--gold);">${bestLap > 0 ? bestLap.toFixed(2) + 's' : '--'}</b></div>` +
-          `<div style="display:flex;justify-content:space-between;"><span>3-LAP</span><b style="color:var(--gold);">${best3Lap > 0 ? best3Lap.toFixed(2) + 's' : '--'}</b></div>` +
+
+        // MY TIME (current map + driver)
+        const my5 = getComboBest(selectedMap, selectedTheme, selectedChar);
+        const myCharEntries = mapEntries.filter(([, v]) => v && v.char === selectedChar);
+        const myLap = myCharEntries.length
+          ? Math.min(...myCharEntries.map(([, v]) => Number(v.bestLap || (v.time / TOTAL_LAPS))))
+          : (my5 > 0 ? my5 / TOTAL_LAPS : 0);
+
+        // BEST (Firebase if available, else local map best)
+        fetchFirebaseMapBest(selectedMap);
+        const remote = remoteLbByMap[selectedMap];
+        const localBestEntry = mapEntries.length ? mapEntries[0][1] : null;
+        const best5 = remote ? remote.time : (localBestEntry ? Number(localBestEntry.time) : 0);
+        const bestLap = remote ? remote.bestLap : (localBestEntry ? Number(localBestEntry.bestLap || (localBestEntry.time / TOTAL_LAPS)) : 0);
+        const bestTag = remote ? `FB${remote.char ? '·' + remote.char : ''}` : 'LOCAL';
+
+        const fmt = (n) => (n > 0 ? `${Number(n).toFixed(2)}s` : '--');
+        el.innerHTML =
+          `<div style="padding:4px 5px;margin-bottom:4px;border-radius:7px;background:rgba(245,184,53,0.14);border:1px solid rgba(245,184,53,0.55);">` +
+            `<div style="color:#ffd86b;font-weight:900;font-size:0.52rem;letter-spacing:0.04em;">MY · ${CHARS[selectedChar].name}</div>` +
+            `<div style="display:flex;justify-content:space-between;margin-top:1px;font-size:0.52rem;"><span>LAP</span><b style="color:#fff3c4;">${fmt(myLap)}</b></div>` +
+            `<div style="display:flex;justify-content:space-between;font-size:0.52rem;"><span>5L</span><b style="color:#ffd86b;font-weight:900;">${fmt(my5)}</b></div>` +
+          `</div>` +
+          `<div style="padding:4px 5px;border-radius:7px;background:rgba(34,227,255,0.10);border:1px solid rgba(34,227,255,0.45);">` +
+            `<div style="display:flex;justify-content:space-between;color:var(--cyan);font-weight:900;font-size:0.52rem;letter-spacing:0.04em;"><span>BEST</span><span>${bestTag}</span></div>` +
+            `<div style="display:flex;justify-content:space-between;margin-top:1px;font-size:0.52rem;"><span>LAP</span><b style="color:#e0f2fe;">${fmt(bestLap)}</b></div>` +
+            `<div style="display:flex;justify-content:space-between;font-size:0.52rem;"><span>5L</span><b style="color:#ffd86b;font-weight:900;">${fmt(best5)}</b></div>` +
           `</div>`;
-        const top3 = mapEntries.slice(0, 3);
-        const rowsHtml = top3.length
-          ? top3.map(([k, v], i) => {
-              const who = (v && v.char) ? v.char.toUpperCase() : '';
-              const parts = k.split('·');
-              const label = parts.slice(1).join('·') || k;
-              return `<div style="display:flex;justify-content:space-between;padding:3px 5px;background:rgba(255,255,255,0.04);border-radius:6px;"><span>#${i+1} ${label}${who ? '·' + who : ''}</span><b style="color:var(--gold);">${Number(v.time).toFixed(2)}s</b></div>`;
-            }).join('')
-          : '<div style="opacity:0.7;">No times for this map yet.</div>';
-        el.innerHTML = headerHtml + rowsHtml;
       }
       let queueTimer = 0, queueActive = false;
       let selectedChar = 'walrus', selectedMap = 'drain', gameState = 'title', lookBehind = false;
       let bestTime = parseFloat(localStorage.getItem(BEST_KEY) || '0') || 0;
 
-      const TOTAL_LAPS = 3, TRACK_HALF_W = 24.4, TRACK_SAMPLES = 360;
+      const TOTAL_LAPS = 5, TRACK_HALF_W = 26.84, TRACK_SAMPLES = 360;
       let raceTime = 0, toastTimer = 0, heldItem = null, activeBuff = null, lastSectorIdx = -1; nextCpIdx = 1; if (cpHud) cpHud.textContent = 'CP 0/3';
       let isDrifting = false, driftCharge = 0, driftBoostTimer = 0;
       let rescueState = { active: false, timer: 0, startPos: null, targetPos: null, carrierMesh: null };
@@ -996,7 +1066,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const aEl = document.getElementById('mol-atoms-txt');
         const rEl = document.getElementById('mol-ready-txt');
         if (!kEl || !aEl || !rEl) return;
-        kEl.style.display = gameState === 'play' ? 'flex' : 'none';
+        kEl.style.display = 'none';
         aEl.textContent = `H${atomPouch.H}─O${atomPouch.O}─C${atomPouch.C}─M${atomPouch.M}`;
         if (heldItem) {
           rEl.textContent = `✦ ${ITEMS[heldItem].label}`;
@@ -1018,6 +1088,91 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const input = { left: false, right: false, gas: false, brake: false };
       const joy = { active: false, pointerId: null, steer: 0, throttle: 0 };
 
+      function spawnRoadTrap(pos, colorHex = 0xf59e0b) {
+        if (roadTraps.length > 10) {
+          const old = roadTraps.shift();
+          scene.remove(old.mesh);
+        }
+        const group = new THREE.Group();
+        const isTea = colorHex === 0xf59e0b;
+
+        // Solid black circular spike-strip base
+        const discGeo = new THREE.CylinderGeometry(4.9, 5.2, 0.34, 24);
+        const discMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.65, metalness: 0.45 });
+        const disc = new THREE.Mesh(discGeo, discMat);
+        disc.position.y = 0.2;
+        group.add(disc);
+
+        // Subtle outer accent ring so you can spot it on dark asphalt
+        const rimGeo = new THREE.TorusGeometry(5.15, 0.24, 8, 28);
+        rimGeo.rotateX(Math.PI / 2);
+        const rim = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({ color: isTea ? 0xf59e0b : 0x22e3ff }));
+        rim.position.y = 0.36;
+        group.add(rim);
+
+        // Black tire-puncture spikes with sharp tips pointing straight UP
+        const spikeMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.35, metalness: 0.72 });
+        const tipMat = new THREE.MeshBasicMaterial({ color: isTea ? 0xfacc15 : 0xe2e8f0 });
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000 });
+        const spikeCoords = [
+          [0, 0, 2.55],
+          [-2.3, -1.5, 2.15], [2.3, -1.4, 2.15],
+          [-2.2, 1.7, 2.15], [2.2, 1.7, 2.15],
+          [0, -3.1, 1.95], [0, 3.1, 1.95],
+          [-3.4, 0, 1.85], [3.4, 0, 1.85]
+        ];
+        spikeCoords.forEach(([sx, sz, h]) => {
+          const spikeGroup = new THREE.Group();
+          const coneGeo = new THREE.ConeGeometry(0.68, h, 7);
+          const cone = new THREE.Mesh(coneGeo, spikeMat);
+          cone.position.y = h * 0.5 + 0.28;
+          cone.add(new THREE.LineSegments(new THREE.EdgesGeometry(coneGeo), edgeMat));
+          const tipGeo = new THREE.ConeGeometry(0.22, 0.55, 6);
+          const tip = new THREE.Mesh(tipGeo, tipMat);
+          tip.position.y = h + 0.12;
+          spikeGroup.add(cone, tip);
+          spikeGroup.position.set(sx, 0, sz);
+          group.add(spikeGroup);
+        });
+
+        group.position.set(pos.x, pos.y + 0.10, pos.z);
+        scene.add(group);
+        const blocksShortcut = Boolean(
+          (shortcutRamp && pos.distanceTo(shortcutRamp.pos) < 13.5) ||
+          (shortcutBridge && pos.distanceTo(shortcutBridge.pitPos) < 18.0)
+        );
+        const ownerLap = player ? (player.lap || 1) : 1;
+        roadTraps.push({ mesh: group, pos: pos.clone(), ttl: 42.0, hitCooldown: 0, blocksShortcut, ownerLap, armedNextLap: true });
+      }
+      function isShortcutBlockedByTrap() {
+        return roadTraps.some(tr => tr.blocksShortcut);
+      }
+
+      function spawnGuidedProjectile(originPos, startAngle) {
+        const g = new THREE.Group();
+        const coreGeo = new THREE.OctahedronGeometry(1.15, 0);
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        core.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo), new THREE.LineBasicMaterial({ color: 0x050608 })));
+        const ringGeo = new THREE.TorusGeometry(1.65, 0.22, 6, 18);
+        ringGeo.rotateX(Math.PI / 2);
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x22e3ff }));
+        g.add(core, ring);
+        const pos = new THREE.Vector3(originPos.x + Math.sin(startAngle) * 4.2, originPos.y + 1.4, originPos.z + Math.cos(startAngle) * 4.2);
+        g.position.copy(pos);
+        scene.add(g);
+        homingProjectiles.push({
+          mesh: g,
+          core,
+          ring,
+          pos,
+          angle: startAngle,
+          speed: 78.0,
+          ttl: 4.5,
+          owner: 'player'
+        });
+      }
+
       function useHeldItem() {
         if (gameState !== 'play' || !heldItem || !player) return;
         const type = heldItem; heldItem = null;
@@ -1025,13 +1180,30 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         btnItem.style.boxShadow = ''; syncItemButton(); playChime('use'); attachMoleculeAura(type);
         if (stewState.padBoostTimer > 0) triggerStewPad(false);
         if (type === 'H2O') {
-          player.speed = Math.min(CHARS[player.id].maxSpeed * 1.36, player.speed + 15);
-          driftBoostTimer = Math.max(driftBoostTimer, 1.1);
+          stewState.wobble = 0;
+          stewState.stormCombo = 0;
+          player.tumbleTimer = 0;
+          player.speed = Math.min(CHARS[player.id].maxSpeed * 1.44, player.speed + 18);
+          driftBoostTimer = Math.max(driftBoostTimer, 1.5);
         }
         if (type === 'CH4') {
-          driftBoostTimer = Math.max(driftBoostTimer, 1.8);
-          player.vy = Math.max(player.vy || 0, 7.5);
-          player.speed = Math.min(CHARS[player.id].maxSpeed * 1.22, player.speed + 7);
+          player.steerBuffTimer = 4.5;
+          driftBoostTimer = Math.max(driftBoostTimer, 0.8);
+          player.speed = Math.min(CHARS[player.id].maxSpeed * 1.14, player.speed + 5);
+        }
+        if (type === 'ZAP') {
+          const fireAngle = lookBehind ? (player.angle + Math.PI) : player.angle;
+          spawnGuidedProjectile(player.pos, fireAngle);
+          showToast(lookBehind ? 'REAR ZAP FIRED!' : 'HOMING ZAP FIRED!');
+        }
+        if (type === 'TEA' || type === 'SHD') {
+          const dropPos = new THREE.Vector3(
+            player.pos.x - Math.sin(player.angle) * 4.5,
+            player.pos.y,
+            player.pos.z - Math.cos(player.angle) * 4.5
+          );
+          spawnRoadTrap(dropPos, type === 'TEA' ? 0xf59e0b : 0x22e3ff);
+          driftBoostTimer = Math.max(driftBoostTimer, 0.6);
         }
         if (type === 'CO2') {
           const fwdX = Math.sin(player.angle), fwdZ = Math.cos(player.angle);
@@ -1039,17 +1211,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             const dx = r.pos.x - player.pos.x, dz = r.pos.z - player.pos.z, d = Math.hypot(dx, dz);
             if (d > 0.1 && d < 46 && (dx * fwdX + dz * fwdZ) > 0) {
               r.speed = Math.max(6, r.speed * 0.45);
+              r.tumbleTimer = 0.7;
               stewState.wobble = Math.min(2.6, stewState.wobble + 0.45);
             }
           });
           player.speed = Math.min(CHARS[player.id].maxSpeed * 1.18, player.speed + 5);
-        }
-        if (type === 'SHD') {
-          driftBoostTimer = Math.max(driftBoostTimer, 1.5);
-          rivals.forEach((r) => {
-            const dx = r.pos.x - player.pos.x, dz = r.pos.z - player.pos.z, d = Math.hypot(dx, dz);
-            if (d > 0.1 && d < 32) r.speed = Math.max(10, r.speed * 0.68);
-          });
         }
         showToast(`${ITEMS[type].label} ACTIVE!`);
       }
@@ -1260,8 +1426,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const MAPS = {
         drain: {
           name: '0:DRAIN', color: '#22e3ff', cls: 'cyan', eq1: 'y = mx + b', eq2: 'slope m = Δy/Δx',
-          bg: 0x1e293b, fog: 0x273549, shortcuts: [{ from: 0.01, to: 0.16 }, { from: 0.52, to: 0.73 }],
-          shortcut: { from: 0.52, to: 0.73 },
+          bg: 0x1e293b, fog: 0x273549, shortcuts: [{ from: 0.20, to: 0.78 }],
+          shortcut: { from: 0.20, to: 0.78 },
           points: [
             new THREE.Vector3(-90,0,-60), new THREE.Vector3(0,2.5,-62), new THREE.Vector3(90,4.5,-60), new THREE.Vector3(108,3.0,-42),
             new THREE.Vector3(110,0.5,0), new THREE.Vector3(108,3.0,42), new THREE.Vector3(90,5.0,60), new THREE.Vector3(0,1.0,62),
@@ -1270,8 +1436,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         sub: {
           name: '1:SUB', color: '#e879f9', cls: 'purple', eq1: '|ψ(x)|²', eq2: 'Δx·Δp ≥ ħ/2',
-          bg: 0x2b1d42, fog: 0x382657, shortcuts: [{ from: 0.20, to: 0.70 }, { from: 0.42, to: 0.58 }],
-          shortcut: { from: 0.20, to: 0.70 },
+          bg: 0x2b1d42, fog: 0x382657, shortcuts: [{ from: 0.28, to: 0.84 }],
+          shortcut: { from: 0.28, to: 0.84 },
           points: (() => {
             const pts = []; for (let i = 0; i < 16; i++) { const a = (i/16)*Math.PI*2, w = Math.sin(a*4)*20;
             pts.push(new THREE.Vector3(Math.cos(a)*(118+w), Math.sin(a*2)*7.5+3.5, Math.sin(a)*(84+w*0.65))); } return pts;
@@ -1279,8 +1445,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         mol: {
           name: '2:MOL', color: '#f5b835', cls: '', eq1: '109.5°', eq2: 'F = -kx',
-          bg: 0x3d2d14, fog: 0x4f3a1a, shortcuts: [{ from: 0.25, to: 0.50 }, { from: 0.66, to: 0.88 }],
-          shortcut: { from: 0.08, to: 0.58 },
+          bg: 0x3d2d14, fog: 0x4f3a1a, shortcuts: [{ from: 0.24, to: 0.80 }],
+          shortcut: { from: 0.24, to: 0.80 },
           points: (() => {
             const pts = []; for (let i = 0; i < 6; i++) { const a = (i/6)*Math.PI*2 - Math.PI/6;
             pts.push(new THREE.Vector3(Math.cos(a)*116, i%2===0?1.0:8.5, Math.sin(a)*116)); } return pts;
@@ -1288,8 +1454,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         ai: {
           name: '3:AI', color: '#ff5d5d', cls: 'coral', eq1: 'σ(Wx + b)', eq2: 'loss ↓ attn',
-          bg: 0x3d1922, fog: 0x4f212d, shortcuts: [{ from: 0.0, to: 0.5 }, { from: 0.58, to: 0.86 }],
-          shortcut: { from: 0.0, to: 0.5 },
+          bg: 0x3d1922, fog: 0x4f212d, shortcuts: [{ from: 0.18, to: 0.76 }],
+          shortcut: { from: 0.18, to: 0.76 },
           points: [
             new THREE.Vector3(0,2.5,-124), new THREE.Vector3(68,9.0,-58), new THREE.Vector3(128,1.5,0), new THREE.Vector3(68,8.5,58),
             new THREE.Vector3(0,0.5,124), new THREE.Vector3(-68,8.5,58), new THREE.Vector3(-128,1.5,0), new THREE.Vector3(-68,9.0,-58)
@@ -1297,8 +1463,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         higgs: {
           name: '4:HIGGS', color: '#fbbf24', cls: '', eq1: 'V(φ) = μ²φ²+λφ⁴', eq2: 'm = gv/√2',
-          bg: 0x423314, fog: 0x54411a, shortcuts: [{ from: 0.22, to: 0.72 }, { from: 0.78, to: 0.96 }],
-          shortcut: { from: 0.22, to: 0.72 },
+          bg: 0x423314, fog: 0x54411a, shortcuts: [{ from: 0.30, to: 0.86 }],
+          shortcut: { from: 0.30, to: 0.86 },
           points: (() => {
             const pts = []; for (let i = 0; i < 16; i++) { const a = (i/16)*Math.PI*2;
             const r = 112 + Math.cos(a*2)*26;
@@ -1307,8 +1473,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         dark: {
           name: '5:DARK', color: '#38bdf8', cls: 'cyan', eq1: 'ä/a = Λ/3', eq2: 'H₀ = ȧ/a',
-          bg: 0x16263d, fog: 0x1e3454, shortcuts: [{ from: 0.15, to: 0.65 }, { from: 0.72, to: 0.92 }],
-          shortcut: { from: 0.15, to: 0.65 },
+          bg: 0x16263d, fog: 0x1e3454, shortcuts: [{ from: 0.26, to: 0.82 }],
+          shortcut: { from: 0.26, to: 0.82 },
           points: (() => {
             const pts = []; for (let i = 0; i < 16; i++) { const a = (i/16)*Math.PI*2;
             const r = 114 + Math.sin(a)*16;
@@ -1317,8 +1483,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         grav: {
           name: '6:GRAV', color: '#a855f7', cls: 'purple', eq1: 'F = -GMm/r²', eq2: 'vₑ = √(2GM/r)',
-          bg: 0x281742, fog: 0x351f57, shortcuts: [{ from: 0.25, to: 0.75 }, { from: 0.05, to: 0.22 }],
-          shortcut: { from: 0.25, to: 0.75 },
+          bg: 0x281742, fog: 0x351f57, shortcuts: [{ from: 0.32, to: 0.88 }],
+          shortcut: { from: 0.32, to: 0.88 },
           points: (() => {
             const pts = []; for (let i = 0; i < 16; i++) { const a = (i/16)*Math.PI*2;
             pts.push(new THREE.Vector3(Math.sin(a)*132, Math.sin(a*2)*6.5 + 3.5, Math.sin(a*2)*56)); } return pts;
@@ -1326,8 +1492,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         snap: {
           name: '7:SNAP', color: '#4ade80', cls: 'cyan', eq1: 'ω₀ = 1/√(LC)', eq2: 'ΔE·Δt ≥ ħ/2',
-          bg: 0x143324, fog: 0x1c4531, shortcuts: [{ from: 0.10, to: 0.60 }, { from: 0.68, to: 0.88 }],
-          shortcut: { from: 0.10, to: 0.60 },
+          bg: 0x143324, fog: 0x1c4531, shortcuts: [{ from: 0.26, to: 0.82 }],
+          shortcut: { from: 0.26, to: 0.82 },
           points: (() => {
             const pts = [];
             for (let i = 0; i < 16; i++) {
@@ -1342,8 +1508,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         },
         soup: {
           name: '8:SOUP', color: '#fb923c', cls: 'coral', eq1: 'S = kB ln Ω', eq2: 'dS ≥ 0',
-          bg: 0x472312, fog: 0x5c2e18, shortcuts: [{ from: 0.18, to: 0.68 }, { from: 0.78, to: 0.94 }],
-          shortcut: { from: 0.18, to: 0.68 },
+          bg: 0x472312, fog: 0x5c2e18, shortcuts: [{ from: 0.28, to: 0.84 }],
+          shortcut: { from: 0.28, to: 0.84 },
           points: (() => {
             const pts = []; for (let i = 0; i < 16; i++) { const a = (i/16)*Math.PI*2;
             const r = 108 + Math.sin(a*3)*22;
@@ -1407,11 +1573,12 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       ];
       const PIVOT_RECIPES = [
         { id: 'H2O', label: 'H₂O·SPD', check: (p) => p.H >= 2 && p.O >= 1, consume: (p) => { p.H -= 2; p.O -= 1; } },
-        { id: 'CH4', label: 'CH₄·MOB', check: (p) => p.H >= 2 && p.M >= 1, consume: (p) => { p.H -= 2; p.M -= 1; } },
-        { id: 'CO2', label: 'CO₂·FRT', check: (p) => p.C >= 1 && p.O >= 1, consume: (p) => { p.C -= 1; p.O -= 1; } },
-        { id: 'CO2', label: 'C₂·FRT',  check: (p) => p.C >= 2,             consume: (p) => { p.C -= 2; } },
-        { id: 'SHD', label: 'MO·BCK',  check: (p) => p.M >= 1 && p.O >= 1, consume: (p) => { p.M -= 1; p.O -= 1; } },
-        { id: 'SHD', label: 'M₂·BCK',  check: (p) => p.M >= 2,             consume: (p) => { p.M -= 2; } }
+        { id: 'CH4', label: 'CH₄·STR', check: (p) => p.H >= 2 && p.M >= 1, consume: (p) => { p.H -= 2; p.M -= 1; } },
+        { id: 'ZAP', label: 'ZAP·ATK', check: (p) => p.C >= 2,             consume: (p) => { p.C -= 2; } },
+        { id: 'ZAP', label: 'CM·ATK',  check: (p) => p.C >= 1 && p.M >= 1, consume: (p) => { p.C -= 1; p.M -= 1; } },
+        { id: 'TEA', label: 'TEA·TRP', check: (p) => p.M >= 2,             consume: (p) => { p.M -= 2; } },
+        { id: 'TEA', label: 'MO·TRP',  check: (p) => p.M >= 1 && p.O >= 1, consume: (p) => { p.M -= 1; p.O -= 1; } },
+        { id: 'CO2', label: 'CO₂·FRT', check: (p) => p.C >= 1 && p.O >= 1, consume: (p) => { p.C -= 1; p.O -= 1; } }
       ];
       function tryCraftMolecule() {
         for (const r of PIVOT_RECIPES) {
@@ -1542,6 +1709,37 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         return tex;
       }
 
+      function makePhotonRoadTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 256, 128);
+        g.fillStyle = 'rgba(8, 10, 14, 0.72)';
+        g.strokeStyle = '#fde047';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.roundRect ? g.roundRect(10, 12, 236, 104, 18) : g.rect(10, 12, 236, 104);
+        g.fill(); g.stroke();
+        g.save();
+        g.translate(64, 64);
+        g.fillStyle = '#fde047'; g.strokeStyle = '#22e3ff'; g.lineWidth = 4;
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? 30 : 12;
+          const a = (i * Math.PI) / 4;
+          if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        g.closePath(); g.fill(); g.stroke();
+        g.restore();
+        g.fillStyle = '#fde047';
+        g.font = 'bold 26px "Courier New", monospace';
+        g.textAlign = 'left';
+        g.textBaseline = 'middle';
+        g.fillText('PHOTON', 106, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
 
       function buildTheoryBackdrop(mapId) {
         while (theoryBackdrop.children.length > 0) theoryBackdrop.remove(theoryBackdrop.children[0]);
@@ -1757,8 +1955,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
       }
 
+      const MAP_SCALE = 1.10;
       function buildTrackEnvironment(mapId) {
         const meta = MAPS[mapId] || MAPS.drain, theme = THEMES[selectedTheme] || THEMES.classic;
+        trackGroup.scale.setScalar(MAP_SCALE);
+        theoryBackdrop.scale.setScalar(MAP_SCALE);
         scene.background = new THREE.Color(selectedTheme === 'classic' ? (meta.bg || theme.sky) : theme.sky); scene.fog = new THREE.FogExp2(selectedTheme === 'classic' ? (meta.fog || theme.fog) : theme.fog, 0.0032); gravWells = [];
         themeHud.textContent = theme.label; pitStops = []; eStrips = [];
         while (trackGroup.children.length > 0) trackGroup.remove(trackGroup.children[0]);
@@ -2088,6 +2289,17 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           iconPlane.position.set(pt.x, pt.y + 8.6, pt.z);
           iconPlane.rotation.y = Math.atan2(-tan.x, -tan.z);
           gateGroup.add(pL, pR, iconPlane);
+          if (cpNum === 0) {
+            const photonRoad = new THREE.Mesh(
+              new THREE.PlaneGeometry(14.5, 7.5),
+              new THREE.MeshBasicMaterial({ map: makePhotonRoadTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false })
+            );
+            photonRoad.position.set(pt.x, pt.y + 1.74, pt.z);
+            photonRoad.rotation.order = 'YXZ';
+            photonRoad.rotation.y = Math.atan2(tan.x, tan.z);
+            photonRoad.rotation.x = -Math.PI / 2;
+            gateGroup.add(photonRoad);
+          }
           trackGroup.add(gateGroup);
           checkpoints.push({ num: cpNum, pos: pt.clone(), tan: tan.clone(), mat: pMat, icon: iconPlane, baseY: pt.y + 8.6, idx });
         });
@@ -2105,7 +2317,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           const dir = new THREE.Vector3().subVectors(pB, pA);
           const len = dir.length();
           const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
-          const yaw = Math.atan2(tanA.x, tanA.z);
+          const cutDir = dir.clone().normalize();
+          const toCenter = new THREE.Vector3(-pA.x, 0, -pA.z).normalize();
+          const crossY = tanA.x * toCenter.z - tanA.z * toCenter.x;
+          const inwardSign = crossY >= 0 ? -1 : 1;
+          const cutAngle = Math.atan2(tanA.x, tanA.z) + inwardSign * 0.34;
+          const aimDir = new THREE.Vector3(Math.sin(cutAngle), 0, Math.cos(cutAngle)).normalize();
+          const yaw = cutAngle;
 
           // Open corner jump over a swirling per-map center hazard (no flat grey bridge!)
           const hazardColors = {
@@ -2131,20 +2349,25 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           pitCore.position.set(mid.x, Math.min(pA.y, pB.y) - 0.12, mid.z);
           shortcutGroup.add(pitRing, pitCore);
 
-          // Entry Launch Ramp angled in front of the corner so karts jump with yellow-pad momentum
-          const rampPos = pA.clone().addScaledVector(nDir, 5.5);
+          // Entry Launch Ramp aligned with travel direction (tanA), low edge facing player, tall lip at exit
+          const rampPos = pA.clone().addScaledVector(tanA, 6.0);
           const rampGroup = new THREE.Group();
-          rampGroup.position.set(rampPos.x, pA.y + 1.45, rampPos.z);
-          rampGroup.rotation.y = yaw + Math.PI;
+          rampGroup.position.set(rampPos.x, pA.y + 1.58, rampPos.z);
+          rampGroup.rotation.y = yaw;
 
-          const rampShape = new THREE.Shape();
-          rampShape.moveTo(-5.4, 0);
-          rampShape.lineTo(5.4, 0);
-          rampShape.lineTo(5.4, 3.35);
-          rampShape.closePath();
-          const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: 10.6, bevelEnabled: false });
-          rampGeo.rotateY(Math.PI / 2);
-          rampGeo.translate(-5.3, 0, 0);
+          const rampW = 11.2, rampL = 12.4, rampH = 2.55;
+          const rampGeo = new THREE.BoxGeometry(rampW, rampH, rampL);
+          const posAttr = rampGeo.attributes.position;
+          for (let vi = 0; vi < posAttr.count; vi++) {
+            const vy = posAttr.getY(vi);
+            const vz = posAttr.getZ(vi);
+            if (vy > 0) {
+              // t = 0 at back (-Z, player entry), t = 1 at front (+Z, launch lip)
+              const t = Math.max(0, Math.min(1, (vz + rampL * 0.5) / rampL));
+              posAttr.setY(vi, -rampH * 0.5 + t * rampH);
+            }
+          }
+          rampGeo.computeVertexNormals();
           const rampMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
           const rampMesh = new THREE.Mesh(rampGeo, rampMat);
           const rampOutline = new THREE.LineSegments(
@@ -2189,8 +2412,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           prePad.rotation.x = -Math.PI / 2;
           shortcutGroup.add(prePad);
 
-          shortcutBridge = { pA: pA.clone(), pB: pB.clone(), dir: nDir, len, y: Math.max(pA.y, pB.y), halfW: 7.4, pitMesh: pitRing, pitPos: mid.clone(), pitRadius };
-          shortcutRamp = { pos: rampPos, cooldown: 0 };
+          shortcutBridge = { pA: pA.clone(), pB: pB.clone(), dir: aimDir, len, y: Math.max(pA.y, pB.y), halfW: 7.4, pitMesh: pitRing, pitPos: mid.clone(), pitRadius };
+          shortcutRamp = { pos: rampPos, cooldown: 0, dir: aimDir.clone(), tan: tanA.clone(), topY: pA.y + 4.8 };
           shortcutBoost = { pos: landPos, cooldown: 0 };
           eStrips.push({ mesh: prePad, pos: prePadPos, cooldown: 0 });
         }
@@ -2318,12 +2541,12 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           const targetId = btn.dataset.sub;
           const target = document.getElementById(targetId);
           const willShow = !target.classList.contains('show');
-          document.querySelectorAll('.hub-submenu').forEach(el => el.classList.remove('show'));
+          document.querySelectorAll('.hub-submenu').forEach(el => { if (el.id !== 'sub-lb') el.classList.remove('show'); });
           document.querySelectorAll('.hub-btn[data-sub]').forEach(b => b.classList.remove('active'));
           if (willShow) { target.classList.add('show'); btn.classList.add('active'); }
+          document.getElementById('sub-lb')?.classList.add('show');
           if (mapWheelPanel) mapWheelPanel.classList.add('show');
-          const garPanel = document.getElementById('sub-garage');
-          if (garPanel) garPanel.classList.add('show');
+          
         });
       });
 
@@ -2420,13 +2643,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
       document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
       document.getElementById('save-api-btn').addEventListener('click', () => {
-        const k = document.getElementById('api-key-input').value.trim();
+        const k = (document.getElementById('api-key-input')?.value || '').trim();
         localStorage.setItem(API_KEY_STORAGE, k);
         const autoModel = KART_API_MODELS[selectedChar] || 'gemini-2.5-flash-lite';
         localStorage.setItem(API_MODEL_STORAGE, autoModel);
         showToast('API READY');
       });
-      document.getElementById('test-api-btn').addEventListener('click', () => { apiCalloutCooldown = 0; triggerFlashLiteCallout('menu test'); });
+      document.getElementById('test-api-btn')?.addEventListener('click', () => { apiCalloutCooldown = 0; triggerFlashLiteCallout('menu test'); });
 
 
       let auraGroup = null, sparkGroup = null, sparkMat = null;
@@ -2469,19 +2692,19 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         scene.add(mesh);
         osmosisPuffs.push({ mesh, mat, age: 0, maxAge: isBoost ? 0.65 : 0.45, expand: isBoost ? 3.2 : 2.1 });
       }
-      const spoorGeo = new THREE.BoxGeometry(0.32, 0.06, 1.45);
+      const spoorGeo = new THREE.BoxGeometry(0.72, 0.08, 2.25);
       function spawnSpoorPuff(pos, angle, colorHex, scale = 1) {
         if (spoorPuffs.length > 24) {
           const old = spoorPuffs.shift();
           scene.remove(old.mesh);
         }
-        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.42, depthWrite: false });
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.68, depthWrite: false });
         const mesh = new THREE.Mesh(spoorGeo, mat);
         mesh.position.set(pos.x, pos.y + 0.09, pos.z);
         mesh.rotation.y = angle;
         mesh.scale.set(scale, 1, 1);
         scene.add(mesh);
-        spoorPuffs.push({ mesh, mat, age: 0, maxAge: 0.48 });
+        spoorPuffs.push({ mesh, mat, age: 0, maxAge: 0.85 });
       }
       function clearMoleculeAura() { if (auraGroup?.parent) auraGroup.parent.remove(auraGroup); auraGroup = null; }
       function attachMoleculeAura(type) {
@@ -2518,10 +2741,10 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
       function makeChassisCrayonTex(charId, isPlayerKart = false) {
         const meta = {
-          walrus:  { bg: '#9c6f44', hatch: '#5c3a1e', stripe: '#f5b835', num: '#1' },
-          lobster: { bg: '#dc2626', hatch: '#7f1d1d', stripe: '#22e3ff', num: '#2' },
-          ducky:   { bg: '#facc15', hatch: '#ca8a04', stripe: '#f97316', num: '#3' },
-          crow:    { bg: '#312e81', hatch: '#0f172a', stripe: '#f5b835', num: '#4' }
+          walrus:  { bg: '#a4642e', hatch: '#5c3a1e', stripe: '#ffb703', num: '#1' },
+          lobster: { bg: '#ff1e1e', hatch: '#991b1b', stripe: '#22e3ff', num: '#2' },
+          ducky:   { bg: '#ffe600', hatch: '#b45309', stripe: '#ff7a00', num: '#3' },
+          crow:    { bg: '#3b1899', hatch: '#0f172a', stripe: '#22e3ff', num: '#4' }
         }[charId] || { bg: '#9c6f44', hatch: '#5c3a1e', stripe: '#f5b835', num: '#1' };
 
         const c = document.createElement('canvas');
@@ -2790,10 +3013,6 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
 
         let trimMesh = null;
-        if (charId === 'ducky') {
-          trimMesh = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 1.35), new THREE.MeshBasicMaterial({ color: DUCKY_LOOKS[duckyLookIdx].hatColor }));
-          trimMesh.position.set(0, 2.95, 0.05); bodyGroup.add(trimMesh);
-        }
         const outlineMat = new THREE.MeshBasicMaterial({ color: 0x050608, side: THREE.BackSide });
         const chassisOutline = new THREE.Mesh(new THREE.BoxGeometry(wCh * 1.07, 0.84, 3.84), outlineMat);
         chassisOutline.position.copy(chassis.position);
@@ -2847,21 +3066,102 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         };
       }
 
+      function getWorldTrackScale() {
+        return (typeof trackGroup !== 'undefined' && trackGroup && trackGroup.scale) ? trackGroup.scale.x : 1.0;
+      }
+
       function getSolidHeightAt(pos, baseGroundY) {
-        let h = baseGroundY;
-        // Smooth wedge lift only while actually climbing the yellow launch ramp
+        const s = getWorldTrackScale();
+        let h = baseGroundY * s;
+        // Sculpted ramp wedge surface in world space (matches MAP_SCALE)
         if (shortcutRamp && shortcutBridge) {
-          const dx = pos.x - shortcutRamp.pos.x;
-          const dz = pos.z - shortcutRamp.pos.z;
+          const rPosX = shortcutRamp.pos.x * s;
+          const rPosZ = shortcutRamp.pos.z * s;
+          const dx = pos.x - rPosX;
+          const dz = pos.z - rPosZ;
           const along = dx * shortcutBridge.dir.x + dz * shortcutBridge.dir.z;
           const perp = Math.abs(dx * (-shortcutBridge.dir.z) + dz * shortcutBridge.dir.x);
-          if (along > -4.2 && along < 4.2 && perp < 4.4) {
-            const t = Math.max(0, Math.min(1, (along + 4.2) / 8.4));
-            const rampTop = shortcutBridge.pA.y + 1.55 + t * 2.25;
+          const halfLen = 6.2 * s;
+          const halfWid = 5.6 * s;
+          if (along > -halfLen && along < halfLen && perp < halfWid) {
+            const t = Math.max(0, Math.min(1, (along + halfLen) / (halfLen * 2)));
+            const rampTop = (shortcutBridge.pA.y + 1.58 + t * 2.55) * s;
+            if (rampTop > h) h = rampTop;
+          }
+        }
+        for (let ri = 0; ri < extraShortcuts.length; ri++) {
+          const es = extraShortcuts[ri];
+          if (!es.ramp || !es.bridge) continue;
+          const dx = pos.x - es.ramp.pos.x * s;
+          const dz = pos.z - es.ramp.pos.z * s;
+          const along = dx * es.bridge.dir.x + dz * es.bridge.dir.z;
+          const perp = Math.abs(dx * (-es.bridge.dir.z) + dz * es.bridge.dir.x);
+          const halfLen = 4.4 * s;
+          const halfWid = 4.6 * s;
+          if (along > -halfLen && along < halfLen && perp < halfWid) {
+            const t = Math.max(0, Math.min(1, (along + halfLen) / (halfLen * 2)));
+            const rampTop = (es.bridge.pA.y + 1.45 + t * 2.35) * s;
             if (rampTop > h) h = rampTop;
           }
         }
         return h;
+      }
+
+      function resolveSculptedRampCollisions(kart, dt) {
+        if (!kart || rescueState.active) return;
+        const s = getWorldTrackScale();
+        const ramps = [];
+        if (shortcutRamp && shortcutBridge) {
+          ramps.push({
+            x: shortcutRamp.pos.x * s,
+            z: shortcutRamp.pos.z * s,
+            dir: shortcutBridge.dir,
+            halfLen: 6.4 * s,
+            halfWid: 5.8 * s,
+            topY: (shortcutBridge.pA.y + 4.35) * s
+          });
+        }
+        for (let ri = 0; ri < extraShortcuts.length; ri++) {
+          const es = extraShortcuts[ri];
+          if (!es.ramp || !es.bridge) continue;
+          ramps.push({
+            x: es.ramp.pos.x * s,
+            z: es.ramp.pos.z * s,
+            dir: es.bridge.dir,
+            halfLen: 4.6 * s,
+            halfWid: 4.8 * s,
+            topY: (es.bridge.pA.y + 4.05) * s
+          });
+        }
+        for (let i = 0; i < ramps.length; i++) {
+          const rm = ramps[i];
+          if ((kart._rampGrace || 0) > 0) continue;
+          const dx = kart.pos.x - rm.x;
+          const dz = kart.pos.z - rm.z;
+          const along = dx * rm.dir.x + dz * rm.dir.z;
+          const rightX = -rm.dir.z, rightZ = rm.dir.x;
+          const perp = dx * rightX + dz * rightZ;
+          const absPerp = Math.abs(perp);
+          const fwdX = Math.sin(kart.angle), fwdZ = Math.cos(kart.angle);
+          const align = fwdX * rm.dir.x + fwdZ * rm.dir.z;
+          if (Math.abs(along) < rm.halfLen && absPerp < rm.halfWid && kart.pos.y < rm.topY && (kart.vy || 0) < 4) {
+            const sidePen = rm.halfWid - absPerp;
+            const endPen = rm.halfLen - Math.abs(along);
+            if (sidePen < endPen && align < 0.55) {
+              const sign = perp >= 0 ? 1 : -1;
+              kart.pos.x += rightX * sign * (sidePen + 0.45);
+              kart.pos.z += rightZ * sign * (sidePen + 0.45);
+              kart.speed *= 0.78;
+              kart._rampGrace = 0.25;
+            } else if (align < -0.55) {
+              const sign = along >= 0 ? 1 : -1;
+              kart.pos.x += rm.dir.x * sign * (endPen + 0.55);
+              kart.pos.z += rm.dir.z * sign * (endPen + 0.55);
+              kart.speed = -Math.max(6, Math.abs(kart.speed) * 0.4);
+              kart._rampGrace = 0.25;
+            }
+          }
+        }
       }
 
       function findClosestSample(pos, hintIdx) {
@@ -2933,7 +3233,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           mesh.group.position.copy(pos); mesh.group.rotation.y = sAngle; scene.add(mesh.group);
           if (mesh.shadowMesh) { mesh.shadowMesh.position.set(pos.x, pos.y + 0.08, pos.z); scene.add(mesh.shadowMesh); }
           if (mesh.landRingMesh) { mesh.landRingMesh.position.set(pos.x, pos.y + 0.11, pos.z); scene.add(mesh.landRingMesh); }
-          const k = { id, mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, laneOffset: laneSign, laneTimer: 1.5+i*0.6, tPos: Math.max(0, (TRACK_SAMPLES - 6 - i*2) / TRACK_SAMPLES) };
+          const k = { id, mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, laneOffset: laneSign, laneTimer: 1.5+i*0.6, tPos: Math.max(0, (2 + i*2) / TRACK_SAMPLES), reverseTimer: 0, tumbleTimer: 0 };
           allKarts.push(k); if (i === 0) player = k; else rivals.push(k);
         });
         try { refreshDrywellShowroom(); } catch (err) { console.warn('showroom refresh:', err); }
@@ -2963,6 +3263,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         ensureAudio(); buildTrackEnvironment(selectedMap); spawnRacers();
         mysteryBoxes.forEach(b => { b.active = true; b.respawnTimer = 0; b.mesh.visible = true; });
         osmosisPuffs.forEach(p => scene.remove(p.mesh)); osmosisPuffs = []; osmosisTimer = 0;
+        roadTraps.forEach(tr => scene.remove(tr.mesh)); roadTraps = [];
+        homingProjectiles.forEach(hp => scene.remove(hp.mesh)); homingProjectiles = [];
         raceTime = 0; heldItem = null; activeBuff = null; atomPouch = { H: 0, O: 0, C: 0, M: 0 }; isDrifting = false; driftCharge = 0; driftBoostTimer = 0; pitCooldown = 0; lastSectorIdx = -1; nextCpIdx = 1; if (cpHud) cpHud.textContent = 'CP 0/3';
         stewState.wobble = 0; stewState.stormCombo = 0; stewState.padBoostTimer = 0;
         lobsterLimit.used = 0; lobsterLimit.lap = 1; lobsterLimit.cooldown = 0;
@@ -3001,6 +3303,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const lbKey = `${MAPS[selectedMap].name}·${THEMES[selectedTheme].label}·${CHARS[selectedChar].name}`;
         const lb = loadLb();
         if (!lb[lbKey] || raceTime < lb[lbKey].time) { lb[lbKey] = { time: raceTime, bestLap: raceTime / TOTAL_LAPS, char: selectedChar, mapId: selectedMap }; try { localStorage.setItem(LB_KEY, JSON.stringify(lb)); } catch (_) {} }
+        publishFirebaseRunBest(selectedMap, selectedChar, raceTime, raceTime / TOTAL_LAPS);
         renderLb();
         bestHud.textContent = `BEST ${comboBest.toFixed(2)}s`;
         if (!bestTime || raceTime < bestTime) { bestTime = raceTime; try { localStorage.setItem(BEST_KEY, String(bestTime)); } catch (_) {} }
@@ -3017,7 +3320,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           victoryAnim.ring.position.set(player.pos.x, player.pos.y + 0.25, player.pos.z);
           victoryAnim.ring.visible = true;
         }
-        document.getElementById('fin-badge').textContent = `3 LAPS COMPLETE • ${CHARS[selectedChar].name}`;
+        document.getElementById('fin-badge').textContent = `5 LAPS COMPLETE • ${CHARS[selectedChar].name}`;
         document.getElementById('fin-title').textContent = `${ordinal(rank)} PLACE!`;
         document.getElementById('fin-time').textContent = `${raceTime.toFixed(2)}s`;
         const finComboBest = getComboBest(selectedMap, selectedTheme, selectedChar);
@@ -3256,6 +3559,20 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             startLightState.active = false;
             document.getElementById('start-lights')?.classList.remove('show');
             document.getElementById('btn-gas')?.classList.remove('skill-window');
+            rivals.forEach((r, idx) => {
+              r.reverseTimer = 0;
+              r.tumbleTimer = 0;
+              const launchBoost = 1.24 + (3 - idx) * 0.05;
+              r.speed = CHARS[r.id].maxSpeed * launchBoost;
+              const fwdIdx = (r.sampleIdx + 4 + idx * 2) % TRACK_SAMPLES;
+              const ptAhead = sampledPoints[fwdIdx];
+              const tanAhead = sampledTangents[fwdIdx];
+              if (ptAhead && tanAhead) {
+                r.angle = Math.atan2(tanAhead.x, tanAhead.z);
+                r.pos.x += tanAhead.x * (2.6 + idx * 1.1);
+                r.pos.z += tanAhead.z * (2.6 + idx * 1.1);
+              }
+            });
           }
           // Subtle engine rev vibration on the grid
           if (player.mesh?.bodyGroup) {
@@ -3264,6 +3581,88 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           camera.position.lerp(new THREE.Vector3(player.pos.x - Math.sin(player.angle)*13.5, player.pos.y+6.8, player.pos.z - Math.cos(player.angle)*13.5), Math.min(1, dt*8.5));
           camera.lookAt(player.pos.x + Math.sin(player.angle)*6, player.pos.y+1.8, player.pos.z + Math.cos(player.angle)*6);
           return;
+        }
+        // Active roadTraps tick: slow & spin on contact, or clear with H2O/boost
+        for (let ti = roadTraps.length - 1; ti >= 0; ti--) {
+          const tr = roadTraps[ti];
+          tr.ttl -= dt;
+          if (tr.hitCooldown > 0) tr.hitCooldown = Math.max(0, tr.hitCooldown - dt);
+          if (tr.ttl <= 0) { scene.remove(tr.mesh); roadTraps.splice(ti, 1); continue; }
+          if (player && player.pos.distanceTo(tr.pos) < 6.5) {
+            const hasSpeedCancel = (activeBuff && activeBuff.type === 'H2O') || driftBoostTimer > 0 || stewState.padBoostTimer > 0 || player.speed > 40;
+            if (hasSpeedCancel) {
+              scene.remove(tr.mesh);
+              roadTraps.splice(ti, 1);
+              stewState.wobble = 0;
+              playChime('boost');
+              showToast('SPIKES CLEARED · CUT OPEN!');
+              continue;
+            } else if (tr.hitCooldown <= 0) {
+              tr.hitCooldown = 1.05;
+              player.speed = Math.max(5, player.speed * 0.42);
+              player.spinTimer = Math.max(player.spinTimer || 0, 0.85);
+              stewState.wobble = Math.min(2.6, stewState.wobble + 0.85);
+              playChime('item');
+              showToast((player.lap || 1) > (tr.ownerLap || 1) ? 'OWN SPIKES NEXT LAP!' : 'TIRE SPIKES! SPINOUT');
+            }
+          }
+          rivals.forEach((r) => {
+            if (r.pos.distanceTo(tr.pos) < 6.3) {
+              r.speed = Math.max(5, r.speed * 0.42);
+              r.tumbleTimer = Math.max(r.tumbleTimer || 0, 0.55);
+            }
+          });
+        }
+        if ((player.spinTimer || 0) > 0) {
+          player.spinTimer = Math.max(0, player.spinTimer - dt);
+          player.angle += dt * 14.5;
+          player.speed = Math.min(player.speed, 14);
+        }
+        // Guided homing projectiles: lock onto nearest rival OR road spike trap
+        for (let hi = homingProjectiles.length - 1; hi >= 0; hi--) {
+          const hp = homingProjectiles[hi];
+          hp.ttl -= dt;
+          if (hp.ttl <= 0) { scene.remove(hp.mesh); homingProjectiles.splice(hi, 1); continue; }
+          let targetPos = null, targetKind = null, targetObj = null, bestD = 95.0;
+          rivals.forEach((r) => {
+            const d = hp.pos.distanceTo(r.pos);
+            if (d < bestD) { bestD = d; targetPos = r.pos; targetKind = 'rival'; targetObj = r; }
+          });
+          roadTraps.forEach((tr) => {
+            const d = hp.pos.distanceTo(tr.pos);
+            if (d < bestD * 0.92) { bestD = d; targetPos = tr.pos; targetKind = 'trap'; targetObj = tr; }
+          });
+          if (targetPos) {
+            const desiredAngle = Math.atan2(targetPos.x - hp.pos.x, targetPos.z - hp.pos.z);
+            let diff = desiredAngle - hp.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            hp.angle += Math.max(-dt * 6.5, Math.min(dt * 6.5, diff));
+            hp.pos.y += (targetPos.y + 1.4 - hp.pos.y) * Math.min(1, dt * 6);
+          }
+          hp.pos.x += Math.sin(hp.angle) * hp.speed * dt;
+          hp.pos.z += Math.cos(hp.angle) * hp.speed * dt;
+          hp.mesh.position.copy(hp.pos);
+          hp.core.rotation.y += dt * 9.0;
+          hp.core.rotation.x += dt * 6.0;
+          hp.ring.rotation.z += dt * 8.0;
+          if (targetObj && hp.pos.distanceTo(targetPos) < 5.5) {
+            scene.remove(hp.mesh);
+            homingProjectiles.splice(hi, 1);
+            if (targetKind === 'rival') {
+              targetObj.speed = Math.max(4, targetObj.speed * 0.25);
+              targetObj.tumbleTimer = 1.35;
+              targetObj.vy = 6.5;
+              playChime('boost');
+              showToast(`ZAP HIT ${CHARS[targetObj.id].name}!`);
+            } else if (targetKind === 'trap') {
+              scene.remove(targetObj.mesh);
+              const ti = roadTraps.indexOf(targetObj);
+              if (ti !== -1) roadTraps.splice(ti, 1);
+              playChime('boost');
+              showToast('TRAP DESTROYED!');
+            }
+          }
         }
         raceTime += dt;
         const pCfg = CHARS[player.id], tire = getTireSpec(), exhaust = getExhaustSpec();
@@ -3286,9 +3685,12 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (stewState.wobble <= 0.02) { stewState.stormCombo = 0; wobHud.style.display = 'none'; }
         else { wobHud.style.display = 'inline-flex'; wobHud.textContent = `WOB x${stewState.stormCombo || 1}`; }
 
-        const closest = findClosestSample(player.pos, player.sampleIdx);
+        const worldScale = getWorldTrackScale();
+        const scaledPos = new THREE.Vector3(player.pos.x / worldScale, player.pos.y / worldScale, player.pos.z / worldScale);
+        const closest = findClosestSample(scaledPos, player.sampleIdx);
+        closest.dist *= worldScale;
         let onShortcut = false;
-        let groundY = closest.pt.y + 1.6;
+        let groundY = (closest.pt.y + 1.6) * worldScale;
         if (shortcutBridge) {
           const relX = player.pos.x - shortcutBridge.pA.x;
           const relZ = player.pos.z - shortcutBridge.pA.z;
@@ -3313,7 +3715,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const centerDist = Math.hypot(player.pos.x, player.pos.z);
         const trackCenterDist = Math.hypot(closest.pt.x, closest.pt.z);
         const isInnerSide = centerDist < trackCenterDist - 4.0;
-        const inInnerPit = !onShortcut && isInnerSide && closest.dist > TRACK_HALF_W + 2.2;
+        const inInnerPit = !onShortcut && isInnerSide && closest.dist > TRACK_HALF_W + 2.42;
         const offRoad = !onShortcut && closest.dist > TRACK_HALF_W && !(activeBuff?.type === 'H2O');
         const speedMult = ((activeBuff?.type === 'CO2' || activeBuff?.type === 'CH4') ? 1.28 : 1.0)
                         * (driftBoostTimer > 0 ? 1.18 * exhaust.boostMult : 1.0)
@@ -3351,7 +3753,20 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             if (driftCharge > 0.65) { driftBoostTimer = 1.0; player.speed = Math.min(pCfg.maxSpeed * 1.24, player.speed + 10); playChime('boost'); showToast('DRIFT BOOST!'); }
             isDrifting = false; driftCharge = 0;
           }
-          if (pSparkGroup) pSparkGroup.visible = false;
+          if (pSparkGroup && pSparkMat) {
+            const isSpeedBoost = (activeBuff && (activeBuff.type === 'H2O' || activeBuff.type === 'CO2' || activeBuff.type === 'CH4')) || driftBoostTimer > 0 || stewState.padBoostTimer > 0;
+            if (isSpeedBoost) {
+              pSparkGroup.visible = true;
+              pSparkMat.color.setHex(0x22e3ff);
+              pSparkGroup.children.forEach((cluster, idx) => {
+                const pulse = 0.95 + Math.sin(nowSec * 28 + idx * 1.7) * 0.28;
+                cluster.scale.setScalar(pulse);
+                cluster.rotation.z = Math.sin(nowSec * 18 + idx) * 0.4;
+              });
+            } else {
+              pSparkGroup.visible = false;
+            }
+          }
         }
 
         if (isDrifting) player.speed *= Math.pow(0.88, dt);
@@ -3395,34 +3810,29 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         });
         player.speed = Math.max(-10, Math.min(maxSpd * 1.08, player.speed));
 
-        player.angle += steerDir * pCfg.turnRate * (isDrifting ? 1.42 : 1.0) * pCfg.grip * tire.grip * Math.min(1, Math.abs(player.speed)/14) * dt;
+                player._rampGrace = Math.max(0, (player._rampGrace || 0) - dt);
+        player.steerBuffTimer = Math.max(0, (player.steerBuffTimer || 0) - dt);
+        const steerMult = player.steerBuffTimer > 0 ? 1.55 : 1.0;
+        player.angle += steerDir * pCfg.turnRate * steerMult * (isDrifting ? 1.42 : 1.0) * pCfg.grip * tire.grip * Math.min(1, Math.abs(player.speed)/14) * dt;
         player.pos.x += Math.sin(player.angle) * player.speed * dt;
         player.pos.z += Math.cos(player.angle) * player.speed * dt;
-        // Solid-wall pushback against main launch ramp flanks so karts can't clip through the side of the ramp
-        if (!rescueState.active && shortcutRamp && shortcutBridge) {
-          const rdx = player.pos.x - shortcutRamp.pos.x;
-          const rdz = player.pos.z - shortcutRamp.pos.z;
-          const rAlong = rdx * shortcutBridge.dir.x + rdz * shortcutBridge.dir.z;
-          const rPerp = rdx * (-shortcutBridge.dir.z) + rdz * shortcutBridge.dir.x;
-          const absPerp = Math.abs(rPerp);
-          if (rAlong > -3.0 && rAlong < 3.0 && absPerp < 3.2 && player.pos.y < shortcutBridge.pA.y + 2.2) {
-            const sign = rPerp >= 0 ? 1 : -1;
-            const nRightX = -shortcutBridge.dir.z, nRightZ = shortcutBridge.dir.x;
-            player.pos.x += nRightX * sign * (3.3 - absPerp);
-            player.pos.z += nRightZ * sign * (3.3 - absPerp);
-            player.speed *= 0.96;
-          }
-        }
-        // Momentum-gated shortcut launch ramp
+        // Solid-object pushback against ALL shortcut ramps (flanks + back/lip) so karts cannot drive through them
+        resolveSculptedRampCollisions(player, dt);
+        // Corner-to-middle uphill ramp: momentum drag going up, big launch reward if you clear it
         if (shortcutRamp && shortcutBridge) {
+          const distToRamp = player.pos.distanceTo(shortcutRamp.pos.clone().multiplyScalar(worldScale));
+          if (distToRamp < 16.0) {
+            const uphillDrag = Math.max(0.45, (1.0 - distToRamp / 16.0) * 14.0) / massFactor;
+            player.speed = Math.max(4, player.speed - uphillDrag * dt);
+          }
           if (shortcutRamp.cooldown > 0) shortcutRamp.cooldown -= dt;
-          else if (player.pos.distanceTo(shortcutRamp.pos) < 10.5) {
+          else if (distToRamp < 10.5) {
             shortcutRamp.cooldown = 1.15;
             const fwdX = Math.sin(player.angle), fwdZ = Math.cos(player.angle);
-            const align = fwdX * shortcutBridge.dir.x + fwdZ * shortcutBridge.dir.z;
-            const hasMomentum = player.speed >= 28 || driftBoostTimer > 0 || stewState.padBoostTimer > 0;
+            const refDir = (shortcutRamp && shortcutRamp.tan) ? shortcutRamp.tan : shortcutBridge.dir;
+            const align = fwdX * refDir.x + fwdZ * refDir.z;
+            const hasMomentum = player.speed >= 16 || driftBoostTimer > 0 || stewState.padBoostTimer > 0;
             if (align < 0.35) {
-              // Wrong angle: hard rebound off the ramp lip
               player.pos.x -= fwdX * 4.2;
               player.pos.z -= fwdZ * 4.2;
               player.speed = -Math.max(10, Math.abs(player.speed) * 0.55);
@@ -3430,15 +3840,22 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
               stewState.wobble = Math.min(2.6, stewState.wobble + 0.65);
               playChime('item');
               showToast('WRONG ANGLE!');
+            } else if (isShortcutBlockedByTrap()) {
+              player.speed = Math.max(6, player.speed * 0.55);
+              showToast('TRAP BLOCKS CUT! HIT WITH H₂O');
             } else if (hasMomentum) {
-              player.vy = 16.5;
-              player.speed = Math.min(CHARS[player.id].maxSpeed * 1.32, player.speed + 8);
+              player._rampGrace = 0.65;
+              player.vy = 18.0;
+              player.speed = Math.min(CHARS[player.id].maxSpeed * 1.42, player.speed + 12.5);
+              driftBoostTimer = Math.max(driftBoostTimer, 1.35);
+              stewState.padBoostTimer = Math.max(stewState.padBoostTimer, 1.2);
+              grantSkillXp(20, 'CUT');
               playChime('boost');
-              showToast('SHORTCUT LAUNCH!');
+              showToast('MIDDLE CUT REWARD!');
             } else {
-              player.vy = 4.5;
-              player.speed *= 0.65;
-              showToast('NEED MORE SPEED!');
+              player.vy = 4.2;
+              player.speed *= 0.58;
+              showToast('UPHILL DRAG! NEED SPEED');
             }
           }
         }
@@ -3503,91 +3920,69 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           // Real vertical gravity: outer border acts like grass (no rescue), middle is an actual pit
           player.vy = (player.vy || 0) - 28.0 * dt;
           player.pos.y += player.vy * dt;
-          if (inInnerPit && !rescueState.active) {
-            // Inner shortcut/pit risk: fall in -> hard carrier rescue back onto the track
-            player.speed *= Math.pow(0.82, dt);
-            if (player.pos.y < groundY - 12.0 || player.pos.y < -14.5) {
-              rescueState.active = true;
-              rescueState.timer = 1.15;
-              rescueState.startPos = player.pos.clone();
-              const safeIdx = (closest.idx + 16) % TRACK_SAMPLES;
-              rescueState.targetPos = sampledPoints[safeIdx].clone().add(new THREE.Vector3(0, 2.2, 0));
-              player.speed = 0; player.vy = 0;
-              if (rescueState.carrierMesh) rescueState.carrierMesh.visible = true;
-              showToast('PIT DROP! RESCUE');
-            }
-          } else {
-            // Outer border stays solid grass (slow-down only, never hard-reset)
-            const solidY = Math.max(groundY, getSolidHeightAt(player.pos, closest.pt.y + 1.6));
-            if (player.pos.y <= solidY) {
-              player.pos.y = solidY;
-              player.vy = 0;
-            }
-            if (centerDist > 310) {
-              const toSpline = new THREE.Vector3(closest.pt.x - player.pos.x, 0, closest.pt.z - player.pos.z).normalize();
-              player.pos.x += toSpline.x * 28 * dt;
-              player.pos.z += toSpline.z * 28 * dt;
-              player.speed *= Math.pow(0.5, dt);
-            }
+          // Solid map floor everywhere: never fall through pits or clip under/outside the track
+          const floorRefY = inInnerPit ? Math.min(groundY, closest.pt.y - 2.2) : groundY;
+          const solidY = Math.max(floorRefY, getSolidHeightAt(player.pos, closest.pt.y + 1.6));
+          if (player.pos.y <= solidY) {
+            player.pos.y = solidY;
+            player.vy = 0;
+          }
+          if (centerDist > 290) {
+            const toSpline = new THREE.Vector3(closest.pt.x - player.pos.x, 0, closest.pt.z - player.pos.z).normalize();
+            player.pos.x += toSpline.x * 36 * dt;
+            player.pos.z += toSpline.z * 36 * dt;
+            player.speed *= Math.pow(0.55, dt);
           }
         }
 
+        function canAtomHelpMolecule(atomKey, pouch) {
+          const next = { H: pouch.H || 0, O: pouch.O || 0, C: pouch.C || 0, M: pouch.M || 0 };
+          next[atomKey] = (next[atomKey] || 0) + 1;
+          const total = next.H + next.O + next.C + next.M;
+          if (total > 5) return false;
+          // Any recipe already completable or within reach of COHM formulas
+          if (PIVOT_RECIPES.some(r => r.check(next))) return true;
+          // H2O (2H+1O), CH4 (2H+1M), ZAP (2C or 1C+1M), TEA (2M or 1M+1O), CO2 (1C+1O)
+          const viableH2O = next.H <= 2 && next.O <= 1 && next.C === 0 && next.M === 0;
+          const viableCH4 = next.H <= 2 && next.M <= 1 && next.C === 0 && next.O === 0;
+          const viableZAP = next.C <= 2 && next.M <= 1 && next.H === 0 && next.O === 0;
+          const viableTEA = next.M <= 2 && next.O <= 1 && next.H === 0 && next.C === 0;
+          const viableCO2 = next.C <= 1 && next.O <= 1 && next.H === 0 && next.M === 0;
+          return viableH2O || viableCH4 || viableZAP || viableTEA || viableCO2;
+        }
+
         mysteryBoxes.forEach(b => {
-          if (b.active && player.pos.distanceTo(b.mesh.position) < 3.8) {
+          const bWorldPos = b.mesh.position.clone().multiplyScalar(worldScale);
+          if (b.active && Math.hypot(player.pos.x - bWorldPos.x, player.pos.z - bWorldPos.z) < 5.2) {
+            const atom = b.itemKey || 'H';
+            if (!canAtomHelpMolecule(atom, atomPouch)) {
+              return;
+            }
             b.active = false; b.respawnTimer = 6.0; b.mesh.visible = false;
             if (stewState.padBoostTimer > 0) triggerStewPad(false);
             const cleverCollect = isDrifting || driftBoostTimer > 0 || stewState.padBoostTimer > 0;
             wkHooks.emit('box_collect', { clever: cleverCollect, map: selectedMap, char: player.id });
-            const atom = b.itemKey || 'H';
             player._recentAtoms = (player._recentAtoms || []).concat(atom).slice(-3);
             atomPouch[atom] = (atomPouch[atom] || 0) + 1;
             if (cleverCollect) { stewState.wobble = Math.min(2.6, stewState.wobble + 0.35); }
-            const totalAtoms = atomPouch.H + atomPouch.O + atomPouch.C + atomPouch.M;
             const pieces = player._recentAtoms.slice();
-            if (totalAtoms > 5) {
-              atomPouch = { H: 0, O: 0, C: 0, M: 0 };
-              player._recentAtoms = [];
-              heldItem = null;
-              syncItemButton();
-              stewState.wobble = Math.min(2.6, stewState.wobble + 0.75);
-              player.speed = Math.max(8, player.speed * 0.72);
-              playChime('item');
-              showToast('MISMATCH! DROPPED ALL');
-              setKnexRig(pieces, { msg: 'NO MATCH · DROPPED', accent: '#ff5d5d', fail: true });
-            } else {
-              playChime('item');
-              if (!heldItem && !tryCraftMolecule()) {
-                if (totalAtoms >= 3) {
-                  atomPouch = { H: 0, O: 0, C: 0, M: 0 };
-                  player._recentAtoms = [];
-                  syncMolKettleHud();
-                  showToast('BAD BUILD · DROPPED');
-                  setKnexRig(pieces, { msg: 'NO FORMULA · DROPPED', accent: '#ff5d5d', fail: true });
-                } else {
-                  showToast(`+${atom} [H:${atomPouch.H} O:${atomPouch.O} C:${atomPouch.C} M:${atomPouch.M}]`);
-                  setKnexRig(pieces, { msg: `+${atom} ASSEMBLING`, accent: '#22e3ff' });
-                }
-              } else if (heldItem) {
-                if (totalAtoms >= 3) {
-                  const pivoted = PIVOT_RECIPES.find(r => r.check(atomPouch));
-                  if (pivoted) {
-                    pivoted.consume(atomPouch);
-                    heldItem = pivoted.id;
-                    syncItemButton();
-                    grantSkillXp(15);
-                    showToast(`PIVOT → ${pivoted.label}!`);
-                    setKnexRig(pieces, { msg: `✦ ${pivoted.label} READY`, accent: '#fde047', ready: true });
-                  } else {
-                    atomPouch = { H: 0, O: 0, C: 0, M: 0 };
-                    player._recentAtoms = [];
-                    syncMolKettleHud();
-                    showToast('BAD BUILD · DROPPED');
-                    setKnexRig(pieces, { msg: 'NO FORMULA · DROPPED', accent: '#ff5d5d', fail: true });
-                  }
-                } else {
-                  syncMolKettleHud();
-                  setKnexRig(pieces, { msg: `+${atom} · LV.${getSkillLevel()}`, accent: '#fde047', ready: true });
-                }
+            playChime('item');
+            if (!heldItem && !tryCraftMolecule()) {
+              syncMolKettleHud();
+              showToast(`+${atom} [H:${atomPouch.H} O:${atomPouch.O} C:${atomPouch.C} M:${atomPouch.M}]`);
+              setKnexRig(pieces, { msg: `+${atom} ASSEMBLING`, accent: '#22e3ff' });
+            } else if (heldItem) {
+              const pivoted = PIVOT_RECIPES.find(r => r.check(atomPouch));
+              if (pivoted) {
+                pivoted.consume(atomPouch);
+                heldItem = pivoted.id;
+                syncItemButton();
+                grantSkillXp(15);
+                showToast(`PIVOT → ${pivoted.label}!`);
+                setKnexRig(pieces, { msg: `✦ ${pivoted.label} READY`, accent: '#fde047', ready: true });
+              } else {
+                syncMolKettleHud();
+                setKnexRig(pieces, { msg: `+${atom} · LV.${getSkillLevel()}`, accent: '#fde047', ready: true });
               }
             }
           }
@@ -3658,7 +4053,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           const backX = -Math.sin(player.angle) * 1.9;
           const backZ = -Math.cos(player.angle) * 1.9;
           const puffCol = boostedNow ? 0xf5b835 : (offRoad ? 0x94a3b8 : 0x050608);
-          const sc = boostedNow ? 1.15 : 0.82;
+          const sc = boostedNow ? 1.45 : 1.05;
           spawnSpoorPuff(new THREE.Vector3(player.pos.x + backX - rightX, groundY, player.pos.z + backZ - rightZ), player.angle, puffCol, sc);
           spawnSpoorPuff(new THREE.Vector3(player.pos.x + backX + rightX, groundY, player.pos.z + backZ + rightZ), player.angle, puffCol, sc);
         }
@@ -3671,7 +4066,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             groundY,
             player.pos.z - Math.cos(player.angle) * 2.5
           );
-          const osmCol = driftBoostTimer > 0 ? exhaust.spark : (stewState.padBoostTimer > 0 ? 0x22e3ff : (driftCharge > 1.4 ? 0xff5d5d : 0xf5b835));
+          const osmCol = boostedNow ? 0x22e3ff : (driftBoostTimer > 0 ? exhaust.spark : (stewState.padBoostTimer > 0 ? 0x22e3ff : (driftCharge > 1.4 ? 0xff5d5d : 0xf5b835)));
           spawnOsmosisPuff(tailPos, osmCol, boostedNow);
         }
         for (let i = osmosisPuffs.length - 1; i >= 0; i--) {
@@ -3714,6 +4109,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         // Kart-to-kart horizontal bump response (cooldown prevents jitter)
         player._bumpCd = Math.max(0, (player._bumpCd || 0) - dt);
         rivals.forEach((r, idx) => {
+          r.reverseTimer = 0;
           const gap = player.progress - r.progress;
           r.speed += (CHARS[r.id].maxSpeed * Math.max(0.92, Math.min(1.16, 1.03 + gap*0.28 + idx*0.02)) - r.speed) * Math.min(1, dt*2.8);
           r.tPos += (r.speed * dt) / 860; if (r.tPos >= 1) { r.tPos -= 1; r.lap++; }
@@ -3726,12 +4122,20 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             r.laneOffset = wantsCut ? baseBias * 0.55 : baseBias + Math.sin(nowSec + idx) * 5.0;
           }
           const pt = trackCurve.getPointAt(r.tPos), tan = trackCurve.getTangentAt(r.tPos).normalize(), right = new THREE.Vector3().crossVectors(tan, up).normalize();
-          const targetR = pt.clone().addScaledVector(right, r.laneOffset);
+          const rScale = getWorldTrackScale();
+          const targetR = pt.clone().addScaledVector(right, r.laneOffset).multiplyScalar(rScale);
           targetR.y = getSolidHeightAt(targetR, pt.y + 1.6);
           r.pos.lerp(targetR, Math.min(1, dt*6));
+          resolveSculptedRampCollisions(r, dt);
           const rSolid = getSolidHeightAt(r.pos, pt.y + 1.6);
           r.pos.y = Math.max(rSolid, r.pos.y);
-          r.angle = Math.atan2(tan.x, tan.z);
+          if ((r.tumbleTimer || 0) > 0) {
+            r.tumbleTimer = Math.max(0, r.tumbleTimer - dt);
+            r.angle += dt * 15.0;
+            r.speed = Math.min(r.speed, 11);
+          } else {
+            r.angle = Math.atan2(tan.x, tan.z);
+          }
           const rawRProg = (r.lap - 1) + r.tPos;
           r.progress = Math.min(player.progress + 0.65, rawRProg);
           r.mesh.group.position.copy(r.pos); r.mesh.group.rotation.y = r.angle;
@@ -3777,25 +4181,30 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         posHud.textContent = `${ordinal(pRank)} / 4`;
         if (rpgRankBar && allKarts.length) {
           const ordered = [...allKarts].sort((a, b) => b.progress - a.progress);
+          const spdColor = (kmh) => {
+            const t = Math.max(0, Math.min(1, kmh / 185));
+            const hue = Math.round(125 * (1 - t)); // 125 (green) -> 0 (red)
+            return `hsl(${hue}, 95%, 60%)`;
+          };
           rpgRankBar.innerHTML = ordered.map((k, idx) => {
             const cls = k.isPlayer ? 'rpg-slot is-player' : 'rpg-slot';
             const port = getRacerPortrait(k.id).url;
             const kLap = Math.min(TOTAL_LAPS, k.lap || 1);
             const kSpd = Math.round(Math.abs(k.speed || 0) * 3.1);
             const badge = k.isPlayer ? `${getRankBadge(rankStars).short}·LV${getSkillLevel()}` : getRankBadge(idx * 2).short;
-            return `<span class="${cls}"><img class="rpg-portrait" src="${port}" alt="${k.id}" /><span class="rpg-meta"><span>${ordinal(idx + 1)} · ${badge}</span><span class="rpg-sub">L${kLap}/${TOTAL_LAPS} · ${kSpd}</span></span></span>`;
+            return `<span class="${cls}"><img class="rpg-portrait" src="${port}" alt="${k.id}" /><span class="rpg-meta"><span class="rpg-top">${ordinal(idx + 1)} · ${badge}</span><span class="rpg-sub">${ordinal(kLap)} lap · <span class="rpg-spd" style="color:${spdColor(kSpd)};">${kSpd}</span></span></span></span>`;
           }).join('');
         }
         const curLap = Math.min(TOTAL_LAPS, player.lap);
         lapHud.textContent = `LAP ${curLap}/${TOTAL_LAPS}`;
         const midLapTimer = document.getElementById('mid-lap-timer');
-        if (midLapTimer) midLapTimer.textContent = `LAP ${curLap}/${TOTAL_LAPS} · ${raceTime.toFixed(2)}s`;
+        if (midLapTimer) midLapTimer.textContent = `${ordinal(curLap)} lap · ${raceTime.toFixed(2)}s`;
         netSendTimer += dt;
         if (netSendTimer >= 0.08) {
           netSendTimer = 0;
           broadcastPlayerState();
           pruneStalePeers();
-          if (netHud) netHud.textContent = !onlineEnabled ? 'BOTS' : (isRankedMatch ? 'PRIO RANK' : 'FUN'); 
+          if (netHud) netHud.textContent = !onlineEnabled ? 'BOTS' : (isRankedMatch ? 'PRIO RANK' : 'FUN');
         }
         spdHud.textContent = `${Math.round(Math.abs(player.speed)*3.1)} KM/H`;
         timeHud.textContent = `⏱ ${raceTime.toFixed(2)}s`;
@@ -3832,7 +4241,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         });
         }
         const pitCx = toX(0), pitCz = toY(0);
-        const pitR = Math.max(8, (86 / Math.max(1, mapBounds.maxX - mapBounds.minX)) * (mw - 18));
+        const pitR = Math.max(8, (94.6 / Math.max(1, mapBounds.maxX - mapBounds.minX)) * (mw - 18));
         mctx.save();
         mctx.fillStyle = 'rgba(255, 90, 31, 0.24)';
         mctx.beginPath(); mctx.arc(pitCx, pitCz, pitR, 0, Math.PI * 2); mctx.fill();
