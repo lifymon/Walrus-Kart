@@ -472,7 +472,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       <div class="hub-bar">
         <div class="hub-group"></div>
         <div class="hub-group">
-          <button class="hub-btn cyan" data-sub="sub-online" type="button">ONLINE</button>
+          
           
         </div>
       </div>
@@ -493,15 +493,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
 
 
-      <!-- Lower-Right Submenu: Online Toggle + API Key Save -->
-      <div class="hub-submenu right" id="sub-online" style="bottom:224px;right:10px;width:min(240px,78vw);max-height:38vh;z-index:34;">
-        <button class="slot-btn active" id="online-toggle-btn" type="button" style="width:100%;padding:8px 10px;margin-bottom:6px;border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,0.16);">✓ ONLINE: ON</button>
-        <div style="display:flex;gap:5px;margin-bottom:6px;">
-          <input id="api-key-input" type="password" placeholder="AIza... Gemini API key" style="flex:1;min-width:0;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
-          <button class="play-btn secondary" id="save-api-btn" type="button" style="padding:5px 10px;font-size:0.62rem;">SAVE</button>
-        </div>
-        <div id="queue-status" style="color:var(--cyan);font-weight:700;">PLAY: 45s QUEUE → API → BOTS</div>
-      </div>
+
 
       <!-- Lower-Right Submenu: LEADERBOARD (same ~136px square footprint as the 3x3 map grid) -->
       <div class="hub-submenu right show" id="sub-lb" style="bottom:72px;right:10px;width:142px;max-height:142px;padding:7px;overflow:hidden;border:2.5px solid #f5b835;box-shadow:0 0 18px rgba(245,184,53,0.32),0 8px 22px rgba(0,0,0,0.72);background:rgba(10,12,18,0.92);">
@@ -673,7 +665,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       const ONLINE_TOGGLE_KEY = 'walrus_online_enabled';
-      let onlineEnabled = localStorage.getItem(ONLINE_TOGGLE_KEY) !== '0';
+      let onlineEnabled = true;
       const FB_CFG_STORAGE = 'walrus_fb_cfg', peerId = 'racer_' + Math.random().toString(36).slice(2, 8);
       const DEFAULT_FB_CFG = { databaseURL: 'https://walrus-kart-default-rtdb.europe-west1.firebasedatabase.app' };
       const MP_TTL_MS = 6000;
@@ -707,7 +699,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const onPeer = (snap) => handleRemotePacket(snap.val());
         dbRef.on('child_added', onPeer);
         dbRef.on('child_changed', onPeer);
-        dbRef.on('child_removed', (snap) => { remoteRacers.delete(snap.key); });
+        dbRef.on('child_removed', (snap) => { remoteRacers.delete(snap.key); /* hostless: race keeps running smoothly */ });
       }
 
       function ensureAnonAuth() {
@@ -813,7 +805,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           btn.style.borderColor = '#22c55e';
           btn.style.color = '#4ade80';
           btn.style.background = 'rgba(34,197,94,0.16)';
-          if (qEl && !queueActive) qEl.textContent = `45s PRIO QUEUE (${selectedMap}) → API/BOTS FUN`;
+          if (qEl && !queueActive) qEl.textContent = `45s ONLINE QUEUE (${selectedMap}) → BOTS FALLBACK`;
         } else {
           btn.textContent = '✕ ONLINE: OFF';
           btn.style.borderColor = 'rgba(255,255,255,0.25)';
@@ -825,13 +817,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
       function startPlayQueueOrRace() {
         ensureAudio();
-        if (!onlineEnabled) {
-          queueActive = false;
-          isRankedMatch = false;
-          showToast('OFFLINE BOTS · NO RANK');
-          startRace();
-          return;
-        }
+        onlineEnabled = true;
         if (queueActive) return;
         initFirebaseLobby();
         remoteRacers.clear();
@@ -2641,14 +2627,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
       });
 
-      document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
-      document.getElementById('save-api-btn').addEventListener('click', () => {
-        const k = (document.getElementById('api-key-input')?.value || '').trim();
-        localStorage.setItem(API_KEY_STORAGE, k);
-        const autoModel = KART_API_MODELS[selectedChar] || 'gemini-2.5-flash-lite';
-        localStorage.setItem(API_MODEL_STORAGE, autoModel);
-        showToast('API READY');
-      });
+      // API key UI removed (always online, bots fallback)
       document.getElementById('test-api-btn')?.addEventListener('click', () => { apiCalloutCooldown = 0; triggerFlashLiteCallout('menu test'); });
 
 
@@ -3330,16 +3309,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       syncOnlineToggleUI();
-      document.getElementById('online-toggle-btn')?.addEventListener('click', () => {
-        onlineEnabled = !onlineEnabled;
-        localStorage.setItem(ONLINE_TOGGLE_KEY, onlineEnabled ? '1' : '0');
-        if (!onlineEnabled) {
-          queueActive = false; queueTimer = 0;
-          const playBtn = document.getElementById('play-btn');
-          if (playBtn) playBtn.textContent = 'PLAY';
-        }
-        syncOnlineToggleUI();
-      });
+      // ONLINE button removed: always on by default, peer-to-peer RTDB keeps running even if a player disconnects
       document.getElementById('play-btn').addEventListener('click', startPlayQueueOrRace);
       document.getElementById('replay-btn').addEventListener('click', startRace);
       const pauseSheet = document.getElementById('pause-sheet');
@@ -3463,7 +3433,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           const qEl = document.getElementById('queue-status');
           const playBtn = document.getElementById('play-btn');
           const secs = Math.ceil(queueTimer);
-          if (qEl) qEl.textContent = `QUEUE: ${secs}s → API → BOTS`;
+          if (qEl) qEl.textContent = `QUEUE: ${secs}s → BOTS FALLBACK`;
           if (playBtn) playBtn.textContent = `QUEUE ${secs}s`;
           lobbyCheckTimer += dt;
           if (lobbyCheckTimer >= 2.0) {
@@ -3475,8 +3445,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             queueActive = false;
             isRankedMatch = false;
             if (playBtn) playBtn.textContent = 'PLAY';
-            const hasApi = Boolean((localStorage.getItem(API_KEY_STORAGE) || '').trim());
-            showToast(hasApi ? 'API FALLBACK · FUN (NO RANK)' : 'BOTS FALLBACK · FUN (NO RANK)');
+            showToast('BOTS FALLBACK · ONLINE READY');
             startRace();
           }
         }
