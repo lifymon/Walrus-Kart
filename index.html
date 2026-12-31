@@ -136,6 +136,22 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       align-items: center; justify-content: center; flex-direction: column; gap: 10px;
     }
     #pause-sheet.show { display: flex; }
+    #online-privacy-sheet {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(8, 9, 12, 0.78); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    #online-privacy-sheet.show { display: flex; }
+    .privacy-card {
+      width: min(360px, 92vw); background: #0c1018;
+      border: 2px solid var(--gold); border-radius: 16px;
+      padding: 16px; text-align: left; font-size: 0.72rem; line-height: 1.45;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+    }
+    .privacy-card h3 {
+      margin: 0 0 8px; font-size: 0.88rem; color: var(--gold); letter-spacing: 0.08em;
+    }
+    .privacy-card p { margin: 0 0 12px; color: #cbd5e1; }
     #hud { display: none !important; }
     #hud {
       position: absolute; top: 42px; left: 12px; right: 12px;
@@ -406,6 +422,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
     <div id="rpg-rank-bar" aria-label="Race Standings"></div>
     <button id="hud-menu-btn" type="button">MENU</button>
     <div id="mid-lap-timer" aria-label="Lap and Timer">LAP 1/3 · 0.00s</div>
+    <div id="online-privacy-sheet" role="dialog" aria-modal="true" aria-label="Online Privacy Notice">
+      <div class="privacy-card">
+        <h3>ONLINE &amp; PRIVACY NOTICE</h3>
+        <p>This game is online by default. Anonymous matchmaking sends your room/map presence, kart position, and best race times to Firebase Realtime Database (with bot fallback if no players join). Local settings and bests are also saved on your device.</p>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="play-btn" id="privacy-ok-btn" type="button" style="padding:8px 24px;font-size:0.82rem;">GOT IT</button>
+        </div>
+      </div>
+    </div>
     <div id="pause-sheet" aria-label="Pause Menu">
       <button class="play-btn" id="pause-resume-btn" type="button">RESUME</button>
       <button class="play-btn secondary" id="pause-restart-btn" type="button">RESTART</button>
@@ -4266,6 +4291,16 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         requestAnimationFrame(loop);
       }
       window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+      const PRIVACY_ACK_KEY = 'walrus_online_privacy_ack_v1';
+      const privacySheet = document.getElementById('online-privacy-sheet');
+      const privacyOkBtn = document.getElementById('privacy-ok-btn');
+      privacyOkBtn?.addEventListener('click', () => {
+        try { localStorage.setItem(PRIVACY_ACK_KEY, '1'); } catch (_) {}
+        privacySheet?.classList.remove('show');
+      });
+      if (!localStorage.getItem(PRIVACY_ACK_KEY)) {
+        privacySheet?.classList.add('show');
+      }
       window.onload = () => { document.body.classList.add('in-menu'); trackGroup.visible = false; drywellHub.visible = true; spawnRacers(); requestAnimationFrame(loop); };
     })();
   </script>
