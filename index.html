@@ -93,6 +93,26 @@ READ ME FIRST: END ===== -->
       padding: 5px 14px; z-index: 14; pointer-events: none; white-space: nowrap;
     }
     body.in-menu #mid-lap-timer { display: none !important; }
+    #shed-chat {
+      display: none; position: fixed; left: 10px; right: 10px; bottom: 70px;
+      max-height: 34vh; z-index: 36; pointer-events: auto;
+      background: rgba(8, 10, 14, 0.92); backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(34, 227, 255, 0.6); border-radius: 14px;
+      padding: 8px 10px; font-size: 0.62rem; text-align: left;
+    }
+    #shed-chat.show { display: flex; flex-direction: column; gap: 6px; }
+    #shed-chat-log {
+      overflow-y: auto; max-height: 20vh; display: flex; flex-direction: column; gap: 4px;
+      padding-right: 4px;
+    }
+    .shed-msg { padding: 4px 7px; border-radius: 8px; background: rgba(255,255,255,0.05); border-left: 3px solid var(--gold); }
+    .shed-msg b { color: var(--cyan); }
+    #shed-chat-form { display: flex; gap: 5px; }
+    #shed-chat-input {
+      flex: 1; padding: 5px 8px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22); background: #08090c; color: #fff;
+      font-family: inherit; font-size: 0.62rem;
+    }
     #pause-sheet {
       display: none; position: absolute; inset: 0; z-index: 40;
       background: rgba(8, 9, 12, 0.68); backdrop-filter: blur(3px);
@@ -138,6 +158,27 @@ READ ME FIRST: END ===== -->
       border: 1.5px solid rgba(34, 227, 255, 0.45); pointer-events: none; z-index: 11;
     }
 
+    #start-lights {
+      display: none; position: fixed; top: 24%; left: 50%; transform: translateX(-50%);
+      z-index: 38; pointer-events: none; gap: 10px; padding: 10px 16px;
+      border-radius: 999px; background: rgba(8, 10, 14, 0.92);
+      border: 2px solid rgba(245, 184, 53, 0.75);
+      box-shadow: 0 6px 0 rgba(0,0,0,0.75);
+    }
+    #start-lights.show { display: flex; align-items: center; }
+    .light-lamp {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #27272a; border: 2px solid #050608;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .light-lamp.red.on { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
+    .light-lamp.amber.on { background: #f5b835; box-shadow: 0 0 14px #f5b835; }
+    .light-lamp.green.on { background: #22c55e; box-shadow: 0 0 16px #22c55e; }
+    .ps-btn.crs.skill-window {
+      border-color: #4ade80;
+      box-shadow: 0 0 0 5px rgba(74, 222, 128, 0.35), 0 0 18px #22c55e;
+      transform: scale(1.08);
+    }
     #toast {
       position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
       font-size: 1.25rem; font-weight: 700; color: var(--cyan);
@@ -374,6 +415,7 @@ READ ME FIRST: END ===== -->
     </div>
 
     <div id="toast"></div>
+    <div id="start-lights" aria-label="Starting Lights"><span class="light-lamp red" id="lamp-1"></span><span class="light-lamp amber" id="lamp-2"></span><span class="light-lamp green" id="lamp-3"></span></div>
 
     <div id="touch-controls">
       <div id="joy-base" aria-label="Analog Steering and Throttle Joystick">
@@ -391,75 +433,35 @@ READ ME FIRST: END ===== -->
 
     <div id="title-screen">
       <div class="hub-bar">
+        <div class="hub-group"></div>
         <div class="hub-group">
-          <button class="hub-btn" data-sub="sub-race" type="button">RACE</button>
-          <button class="hub-btn cyan" data-sub="sub-theme" type="button">THEME</button>
-        </div>
-        <div class="hub-group">
-          <button class="hub-btn" data-sub="sub-garage" type="button">GARAGE</button>
           <button class="hub-btn cyan" data-sub="sub-online" type="button">ONLINE</button>
           <button class="hub-btn" data-sub="sub-api" type="button">API</button>
+          <button class="hub-btn cyan" id="shed-chat-toggle" type="button">CHAT</button>
         </div>
       </div>
 
       <div class="hub-title-mini">WALRUS KART 3D</div>
 
-      <!-- Lower-Left Submenu: RACE (Racer + Track) -->
-      <div class="hub-submenu left" id="sub-race">
-        <div class="hub-sub-title">RACER</div>
-        <div class="hub-chip-grid" id="char-select">
-          <button class="hub-chip active" data-char="walrus" type="button">#1 WALRUS</button>
-          <button class="hub-chip" data-char="lobster" type="button">#2 LOBSTER</button>
-          <button class="hub-chip" data-char="ducky" type="button">#3 DUCKY</button>
-          <button class="hub-chip" data-char="crow" type="button">#4 CROW</button>
-        </div>
-        <div class="hub-sub-title">TRACK</div>
-        <div class="hub-chip-grid" id="map-select" style="grid-template-columns:repeat(3,1fr);">
-          <button class="hub-chip active" data-map="drain" type="button">0:DRAIN</button>
-          <button class="hub-chip" data-map="sub" type="button">1:SUB</button>
-          <button class="hub-chip" data-map="mol" type="button">2:MOL</button>
-          <button class="hub-chip" data-map="ai" type="button">3:AI</button>
-          <button class="hub-chip" data-map="higgs" type="button">4:HIGGS</button>
-          <button class="hub-chip" data-map="dark" type="button">5:DARK</button>
-          <button class="hub-chip" data-map="grav" type="button">6:GRAV</button>
-          <button class="hub-chip" data-map="snap" type="button">7:SNAP</button>
-          <button class="hub-chip" data-map="soup" type="button">8:SOUP</button>
-        </div>
+      <!-- Compact Driver < > Selector under the showroom kart -->
+      <div id="hub-driver-cycle" style="position:absolute;bottom:68px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;pointer-events:auto;z-index:32;background:rgba(8,10,14,0.88);border:1.5px solid rgba(245,184,53,0.65);border-radius:999px;padding:5px 12px;">
+        <button class="slot-btn" id="driver-prev-btn" type="button">&lt;</button>
+        <span id="driver-cycle-label" style="font-size:0.68rem;font-weight:700;color:var(--gold);min-width:96px;text-align:center;">#1 WALRUS</span>
+        <button class="slot-btn" id="driver-next-btn" type="button">&gt;</button>
       </div>
 
-      <!-- Lower-Left Submenu: THEME -->
-      <div class="hub-submenu left" id="sub-theme">
-        <div class="hub-sub-title">VISUAL THEME</div>
-        <div class="hub-chip-grid" id="theme-select">
-          <button class="hub-chip active" data-theme="classic" type="button">CLASSIC</button>
-          <button class="hub-chip" data-theme="soup" type="button">SOUP</button>
-          <button class="hub-chip" data-theme="whatnot" type="button">WHATNOT</button>
-          <button class="hub-chip" data-theme="cake" type="button">CAKE</button>
-        </div>
+      <!-- 3x3 Map Cube Grid (icon + color tiles) -->
+      <div class="hub-submenu left show" id="hub-map-wheel" style="bottom:72px;width:auto;max-height:none;overflow:visible;padding:6px;background:rgba(8,10,14,0.72);">
+        <div id="map-wheel-list" style="display:grid;grid-template-columns:repeat(3,38px);gap:5px;"></div>
       </div>
 
-      <!-- Lower-Right Submenu: GARAGE (Paint + Parts + Tuning) -->
-      <div class="hub-submenu right" id="sub-garage">
-        <div class="hub-sub-title">KART PAINT</div>
-        <div class="swatch-row" id="garage-paint"></div>
-        <div class="slot-row" id="garage-tires"><b style="width:54px;color:var(--cyan);">TIRES</b></div>
-        <div class="slot-row" id="garage-exhaust"><b style="width:54px;color:var(--coral);">EXH</b></div>
-        <div class="slot-row" id="garage-roof"><b style="width:54px;color:var(--purple);">ROOF</b></div>
-        <div class="slider-row">
-          <b style="width:58px;color:var(--cyan);">SENS</b>
-          <input id="tune-sens" type="range" min="0.7" max="1.5" step="0.05" value="1.0" />
-          <span id="tune-sens-val" style="width:34px;text-align:right;">1.00x</span>
-        </div>
-        <div class="slider-row">
-          <b style="width:58px;color:var(--gold);">DRIFT</b>
-          <input id="tune-drift" type="range" min="0.7" max="1.5" step="0.05" value="1.0" />
-          <span id="tune-drift-val" style="width:34px;text-align:right;">1.00x</span>
-        </div>
+      <!-- Lower-Right Submenu: 3x3 Color Cube Grid -->
+      <div class="hub-submenu right show" id="sub-garage" style="width:auto;max-width:none;padding:6px;background:rgba(8,10,14,0.72);">
+        <div id="garage-paint" style="display:grid;grid-template-columns:repeat(3,32px);gap:5px;margin:0;"></div>
       </div>
 
       <!-- Lower-Right Submenu: ONLINE -->
       <div class="hub-submenu right" id="sub-online">
-        <div class="hub-sub-title">FIREBASE ROOM</div>
         <div style="display:grid;gap:5px;margin-bottom:6px;">
           <input id="fb-api-key" type="text" placeholder="Firebase apiKey" style="padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
           <input id="fb-db-url" type="text" placeholder="https://PROJECT.firebaseio.com" style="padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
@@ -474,10 +476,9 @@ READ ME FIRST: END ===== -->
 
       <!-- Lower-Right Submenu: API -->
       <div class="hub-submenu right" id="sub-api">
-        <div class="hub-sub-title">FLASH-LITE API</div>
         <div style="display:grid;gap:5px;">
           <input id="api-key-input" type="password" placeholder="AIza... Gemini API key" style="padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
-          <input id="api-model-input" type="text" value="gemini-2.5-flash-lite" style="padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:#08090c;color:#fff;font-family:inherit;font-size:0.62rem;" />
+          
           <div style="display:flex;gap:5px;">
             <button class="play-btn secondary" id="save-api-btn" type="button">SAVE</button>
             <button class="play-btn secondary" id="test-api-btn" type="button">CALLOUT</button>
@@ -488,6 +489,21 @@ READ ME FIRST: END ===== -->
       <div id="hub-play-wrap">
         <button class="play-btn" id="play-btn" type="button">PLAY</button>
       </div>
+    </div>
+
+    <div id="shed-chat" aria-label="Garage Shed Smack Talk">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b style="color:var(--gold);letter-spacing:0.08em;">SHED CHAT · 2.5 / 3.1 / 3.5 LITE</b>
+        <div style="display:flex;gap:4px;">
+          <button class="slot-btn" id="shed-save-btn" type="button">SAVE GAME</button>
+          <button class="slot-btn" id="shed-chat-close" type="button">✕</button>
+        </div>
+      </div>
+      <div id="shed-chat-log"></div>
+      <form id="shed-chat-form">
+        <input id="shed-chat-input" type="text" placeholder="Talk smack or pitch next button..." />
+        <button class="slot-btn active" type="submit">SEND</button>
+      </form>
     </div>
 
     <div class="overlay hidden" id="finish-screen">
@@ -611,7 +627,7 @@ READ ME FIRST: END ===== -->
       let apiCalloutCooldown = 0;
       async function triggerFlashLiteCallout(reason) {
         const key = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-        const model = (localStorage.getItem(API_MODEL_STORAGE) || 'gemini-2.5-flash-lite').trim();
+        const model = (KART_API_MODELS[selectedChar] || localStorage.getItem(API_MODEL_STORAGE) || 'gemini-2.5-flash-lite').trim();
         if (!key || apiCalloutCooldown > 0) return;
         apiCalloutCooldown = 12;
         try {
@@ -678,6 +694,7 @@ READ ME FIRST: END ===== -->
       let raceTime = 0, toastTimer = 0, heldItem = null, activeBuff = null, lastSectorIdx = -1; nextCpIdx = 1; if (cpHud) cpHud.textContent = 'CP 0/3';
       let isDrifting = false, driftCharge = 0, driftBoostTimer = 0;
       let rescueState = { active: false, timer: 0, startPos: null, targetPos: null, carrierMesh: null };
+      let startLightState = { active: false, elapsed: 0, revScore: 0, lampStage: 0 };
 
       let audioCtx = null, engOsc = null, engGain = null, muted = false;
       function ensureAudio() {
@@ -1715,7 +1732,7 @@ READ ME FIRST: END ===== -->
             new THREE.MeshBasicMaterial({ map: makeCheckpointIconTex(cpNum), transparent: true, side: THREE.DoubleSide })
           );
           iconPlane.position.set(pt.x, pt.y + 8.6, pt.z);
-          iconPlane.rotation.y = Math.atan2(tan.x, tan.z);
+          iconPlane.rotation.y = Math.atan2(-tan.x, -tan.z);
           gateGroup.add(pL, pR, iconPlane);
           trackGroup.add(gateGroup);
           checkpoints.push({ num: cpNum, pos: pt.clone(), tan: tan.clone(), mat: pMat, icon: iconPlane, baseY: pt.y + 8.6, idx });
@@ -1883,14 +1900,18 @@ READ ME FIRST: END ===== -->
         mount('garage-exhaust', 'exhaust', GARAGE_PARTS.exhaust);
         mount('garage-roof', 'roof', GARAGE_PARTS.roof);
       }
-      renderGarageDrawer();
+      if (document.getElementById('garage-tires')) renderGarageDrawer();
 
       const sensInput = document.getElementById('tune-sens'), sensVal = document.getElementById('tune-sens-val');
       const driftInput = document.getElementById('tune-drift'), driftVal = document.getElementById('tune-drift-val');
-      sensInput.value = activeLoadout.sens; sensVal.textContent = Number(activeLoadout.sens).toFixed(2) + 'x';
-      driftInput.value = activeLoadout.driftChg; driftVal.textContent = Number(activeLoadout.driftChg).toFixed(2) + 'x';
-      sensInput.addEventListener('input', () => { activeLoadout.sens = parseFloat(sensInput.value); sensVal.textContent = activeLoadout.sens.toFixed(2) + 'x'; saveLoadout(); });
-      driftInput.addEventListener('input', () => { activeLoadout.driftChg = parseFloat(driftInput.value); driftVal.textContent = activeLoadout.driftChg.toFixed(2) + 'x'; saveLoadout(); });
+      if (sensInput && sensVal) {
+        sensInput.value = activeLoadout.sens; sensVal.textContent = Number(activeLoadout.sens).toFixed(2) + 'x';
+        sensInput.addEventListener('input', () => { activeLoadout.sens = parseFloat(sensInput.value); sensVal.textContent = activeLoadout.sens.toFixed(2) + 'x'; saveLoadout(); });
+      }
+      if (driftInput && driftVal) {
+        driftInput.value = activeLoadout.driftChg; driftVal.textContent = Number(activeLoadout.driftChg).toFixed(2) + 'x';
+        driftInput.addEventListener('input', () => { activeLoadout.driftChg = parseFloat(driftInput.value); driftVal.textContent = activeLoadout.driftChg.toFixed(2) + 'x'; saveLoadout(); });
+      }
 
       // Corner one-word button -> lower-half side submenu
       document.querySelectorAll('.hub-btn[data-sub]').forEach(btn => {
@@ -1901,11 +1922,14 @@ READ ME FIRST: END ===== -->
           document.querySelectorAll('.hub-submenu').forEach(el => el.classList.remove('show'));
           document.querySelectorAll('.hub-btn[data-sub]').forEach(b => b.classList.remove('active'));
           if (willShow) { target.classList.add('show'); btn.classList.add('active'); }
+          if (mapWheelPanel) mapWheelPanel.classList.add('show');
+          const garPanel = document.getElementById('sub-garage');
+          if (garPanel) garPanel.classList.add('show');
         });
       });
 
       // Live Paint Swatches visible right in the garage
-      const PAINT_SWATCHES = ['#9c6f44', '#dc2626', '#facc15', '#312e81', '#22e3ff', '#22c55e', '#e879f9', '#f97316'];
+      const PAINT_SWATCHES = ['#111318', '#9c6f44', '#dc2626', '#facc15', '#312e81', '#22e3ff', '#22c55e', '#e879f9', '#f97316'];
       function renderPaintSwatches() {
         const row = document.getElementById('garage-paint');
         if (!row) return;
@@ -1914,7 +1938,7 @@ READ ME FIRST: END ===== -->
           const s = document.createElement('button');
           s.type = 'button';
           s.className = 'swatch' + (activeLoadout.paint === hex ? ' active' : '');
-          s.style.background = hex;
+          s.style.cssText = 'width:32px;height:32px;border-radius:8px;background:' + hex + ';';
           s.addEventListener('click', () => {
             activeLoadout.paint = activeLoadout.paint === hex ? null : hex;
             saveLoadout(); renderPaintSwatches(); spawnRacers();
@@ -1924,28 +1948,81 @@ READ ME FIRST: END ===== -->
       }
       renderPaintSwatches();
 
-      document.querySelectorAll('#char-select .hub-chip').forEach(card => card.addEventListener('click', () => {
-        ensureAudio(); selectedChar = card.dataset.char;
-        document.querySelectorAll('#char-select .hub-chip').forEach(c => c.classList.toggle('active', c.dataset.char === selectedChar));
-        spawnRacers();
-      }));
-      document.querySelectorAll('#map-select .hub-chip').forEach(card => card.addEventListener('click', () => {
-        ensureAudio(); selectedMap = card.dataset.map;
-        document.querySelectorAll('#map-select .hub-chip').forEach(c => c.classList.toggle('active', c.dataset.map === selectedMap));
-        buildTrackEnvironment(selectedMap); spawnRacers();
-      }));
-      document.querySelectorAll('#theme-select .hub-chip').forEach(card => card.addEventListener('click', () => {
-        ensureAudio(); selectedTheme = card.dataset.theme;
-        document.querySelectorAll('#theme-select .hub-chip').forEach(c => c.classList.toggle('active', c.dataset.theme === selectedTheme));
-        buildTrackEnvironment(selectedMap); spawnRacers();
-      }));
+      const MAP_THEME_PAIR = {
+        drain: 'classic', sub: 'whatnot', mol: 'classic', ai: 'whatnot',
+        higgs: 'cake', dark: 'classic', grav: 'whatnot', snap: 'classic', soup: 'soup'
+      };
+      const DRIVER_ORDER = ['walrus', 'lobster', 'ducky', 'crow'];
+      const driverLabelEl = document.getElementById('driver-cycle-label');
+      const mapWheelPanel = document.getElementById('hub-map-wheel');
+      const mapWheelList = document.getElementById('map-wheel-list');
+
+      function syncDriverLabel() {
+        const idx = DRIVER_ORDER.indexOf(selectedChar);
+        if (driverLabelEl) driverLabelEl.textContent = `#${idx + 1} ${CHARS[selectedChar].name}`;
+      }
+      const MAP_ICONS = {
+        drain: '💧', sub: '⚛️', mol: '🧪', ai: '🧠',
+        higgs: '✨', dark: '🌌', grav: '🌀', snap: '⚡', soup: '🍲'
+      };
+      function renderMapWheel() {
+        if (!mapWheelList) return;
+        mapWheelList.innerHTML = '';
+        Object.entries(MAPS).forEach(([id, meta]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hub-chip' + (id === selectedMap ? ' active' : '');
+          btn.style.cssText = 'width:38px;height:38px;padding:0;font-size:1rem;line-height:38px;border-radius:9px;background:' + meta.color + '22;border-color:' + meta.color + ';';
+          btn.textContent = MAP_ICONS[id] || '🏁';
+          btn.setAttribute('aria-label', id);
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            selectedMap = id;
+            selectedTheme = MAP_THEME_PAIR[id] || 'classic';
+            renderMapWheel();
+            buildTrackEnvironment(selectedMap);
+            spawnRacers();
+          });
+          mapWheelList.appendChild(btn);
+        });
+      }
+      renderMapWheel();
+      syncDriverLabel();
+
+      document.getElementById('hub-maps-btn')?.addEventListener('click', () => {
+        const willShow = !mapWheelPanel.classList.contains('show');
+        document.querySelectorAll('.hub-submenu').forEach(el => el.classList.remove('show'));
+        document.querySelectorAll('.hub-btn[data-sub]').forEach(b => b.classList.remove('active'));
+        if (willShow) { mapWheelPanel.classList.add('show'); document.getElementById('hub-maps-btn').classList.add('active'); }
+      });
+
+      document.getElementById('driver-prev-btn')?.addEventListener('click', () => {
+        ensureAudio();
+        const i = (DRIVER_ORDER.indexOf(selectedChar) - 1 + DRIVER_ORDER.length) % DRIVER_ORDER.length;
+        selectedChar = DRIVER_ORDER[i];
+        syncDriverLabel(); spawnRacers();
+      });
+      document.getElementById('driver-next-btn')?.addEventListener('click', () => {
+        ensureAudio();
+        const i = (DRIVER_ORDER.indexOf(selectedChar) + 1) % DRIVER_ORDER.length;
+        selectedChar = DRIVER_ORDER[i];
+        syncDriverLabel(); spawnRacers();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (gameState === 'title' && e.key === 'Enter' && document.activeElement !== shedChatInput) {
+          e.preventDefault();
+          startRace();
+        }
+      });
 
       document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
-      document.getElementById('api-model-input').value = localStorage.getItem(API_MODEL_STORAGE) || 'gemini-2.5-flash-lite';
       document.getElementById('save-api-btn').addEventListener('click', () => {
-        localStorage.setItem(API_KEY_STORAGE, document.getElementById('api-key-input').value.trim());
-        localStorage.setItem(API_MODEL_STORAGE, document.getElementById('api-model-input').value.trim() || 'gemini-2.5-flash-lite');
-        showToast('FLASH-LITE SAVED');
+        const k = document.getElementById('api-key-input').value.trim();
+        localStorage.setItem(API_KEY_STORAGE, k);
+        const autoModel = KART_API_MODELS[selectedChar] || 'gemini-2.5-flash-lite';
+        localStorage.setItem(API_MODEL_STORAGE, autoModel);
+        showToast('API READY');
       });
       document.getElementById('test-api-btn').addEventListener('click', () => { apiCalloutCooldown = 0; triggerFlashLiteCallout('menu test'); });
       document.getElementById('connect-net-btn').addEventListener('click', connectOnlineRoom);
@@ -2448,11 +2525,14 @@ READ ME FIRST: END ===== -->
         const order = [selectedChar, ...Object.keys(CHARS).filter(id => id !== selectedChar)];
         order.forEach((id, i) => {
           const mesh = createKartMesh(id, i === 0);
-          const pos = sPt.clone().addScaledVector(sRight, (i%2===0?-1:1)*3.2).addScaledVector(sTan, -Math.floor(i/2)*5.4);
+          const rowBack = i === 0 ? 0 : -Math.ceil(i / 2) * 5.2;
+          const laneSign = i === 0 ? 0 : (i % 2 === 1 ? -1 : 1) * 3.4;
+          const pos = sPt.clone().addScaledVector(sRight, laneSign).addScaledVector(sTan, rowBack);
+          pos.y = sPt.y + 1.65;
           mesh.group.position.copy(pos); mesh.group.rotation.y = sAngle; scene.add(mesh.group);
           if (mesh.shadowMesh) { mesh.shadowMesh.position.set(pos.x, pos.y + 0.08, pos.z); scene.add(mesh.shadowMesh); }
           if (mesh.landRingMesh) { mesh.landRingMesh.position.set(pos.x, pos.y + 0.11, pos.z); scene.add(mesh.landRingMesh); }
-          const k = { id, mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, laneOffset: (i-1.5)*3.2, laneTimer: 1.5+i*0.6, tPos: (TRACK_SAMPLES-i*2)/TRACK_SAMPLES };
+          const k = { id, mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, laneOffset: laneSign, laneTimer: 1.5+i*0.6, tPos: Math.max(0, (TRACK_SAMPLES - 6 - i*2) / TRACK_SAMPLES) };
           allKarts.push(k); if (i === 0) player = k; else rivals.push(k);
         });
         try { refreshDrywellShowroom(); } catch (err) { console.warn('showroom refresh:', err); }
@@ -2483,14 +2563,32 @@ READ ME FIRST: END ===== -->
         if (rescueState.carrierMesh) rescueState.carrierMesh.visible = false;
         setLookBehind(false); syncItemButton(); buffHud.classList.remove('show','co2','ch4'); wobHud.style.display = 'none';
         gameState = 'play'; document.body.classList.remove('in-menu'); titleScreen.classList.add('hidden'); finishScreen.classList.add('hidden'); crowHeckle.classList.remove('show');
-        showToast('GO!');
+        startLightState = { active: true, elapsed: 0, revScore: 0, lampStage: 0 };
+        const slEl = document.getElementById('start-lights');
+        ['lamp-1','lamp-2','lamp-3'].forEach(id => document.getElementById(id)?.classList.remove('on'));
+        if (slEl) slEl.classList.add('show');
+        showToast('HOLD GAS FOR POWER START');
       }
       function getPlayerRank() { let r = 1; for (const o of rivals) if (o.progress > player.progress) r++; return r; }
+      let victoryAnim = { active: false, timer: 0, baseY: 0, ring: null };
       function finishRace() {
         gameState = 'finish'; setLookBehind(false); playChime('win'); clearMoleculeAura();
         if (engGain && audioCtx) engGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
         const rank = getPlayerRank();
         if (!bestTime || raceTime < bestTime) { bestTime = raceTime; try { localStorage.setItem(BEST_KEY, String(bestTime)); } catch (_) {} bestHud.textContent = `BEST ${bestTime.toFixed(2)}s`; }
+        if (player && player.mesh) {
+          victoryAnim.active = true;
+          victoryAnim.timer = 0;
+          victoryAnim.baseY = player.pos.y;
+          if (!victoryAnim.ring) {
+            const rGeo = new THREE.RingGeometry(2.6, 3.4, 24);
+            rGeo.rotateX(-Math.PI / 2);
+            victoryAnim.ring = new THREE.Mesh(rGeo, new THREE.MeshBasicMaterial({ color: 0xf5b835, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+            scene.add(victoryAnim.ring);
+          }
+          victoryAnim.ring.position.set(player.pos.x, player.pos.y + 0.25, player.pos.z);
+          victoryAnim.ring.visible = true;
+        }
         document.getElementById('fin-badge').textContent = `3 LAPS COMPLETE • ${CHARS[selectedChar].name}`;
         document.getElementById('fin-title').textContent = `${ordinal(rank)} PLACE!`;
         document.getElementById('fin-time').textContent = `${raceTime.toFixed(2)}s`;
@@ -2512,10 +2610,105 @@ READ ME FIRST: END ===== -->
       });
       document.getElementById('menu-btn').addEventListener('click', () => { gameState = 'title'; document.body.classList.add('in-menu'); finishScreen.classList.add('hidden'); titleScreen.classList.remove('hidden'); });
 
+
+      const KART_API_MODELS = {
+        walrus:  'gemini-2.5-flash-lite',
+        lobster: 'gemini-3.1-flash-lite',
+        ducky:   'gemini-3.5-flash-lite',
+        crow:    'gemini-2.5-flash-lite'
+      };
+      const SAVE_GAME_KEY = 'walrus_kart_save_v1';
+      const shedChatEl = document.getElementById('shed-chat');
+      const shedChatLog = document.getElementById('shed-chat-log');
+      const shedChatForm = document.getElementById('shed-chat-form');
+      const shedChatInput = document.getElementById('shed-chat-input');
+      let shedPlannerTimer = 0, shedTurnIdx = 0;
+
+      function appendShedMsg(speaker, modelTag, text) {
+        if (!shedChatLog) return;
+        const div = document.createElement('div');
+        div.className = 'shed-msg';
+        div.innerHTML = `<b>${speaker}</b> <span style="opacity:0.65;">[${modelTag}]</span>: ${text}`;
+        shedChatLog.appendChild(div);
+        while (shedChatLog.children.length > 24) shedChatLog.removeChild(shedChatLog.firstChild);
+        shedChatLog.scrollTop = shedChatLog.scrollHeight;
+      }
+
+      async function askKartModel(kartId, promptText) {
+        const model = KART_API_MODELS[kartId] || 'gemini-2.5-flash-lite';
+        const key = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        const label = CHARS[kartId]?.name || kartId.toUpperCase();
+        if (!key) {
+          const fallbacks = {
+            walrus:  '170 KM/H belly-diff. Add a NITRO thumb-flick next?',
+            lobster: 'Storm cap hit! Give me a WALL-SLAM button between races.',
+            ducky:   'Grass-cut cozy. Next button: SOUP-SIP heal?',
+            crow:    'CAW, y’all still on 140. Pitch a REVERSE-HORN toggle.'
+          };
+          appendShedMsg(label, model, fallbacks[kartId] || 'Ready for next lap.');
+          return;
+        }
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `You are ${label} in Walrus Kart 3D. Short smack talk + 1 concrete next-button/UI idea in <=14 words. Context: ${promptText}` }] }] })
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (txt) appendShedMsg(label, model, txt.slice(0, 140));
+        } catch (_) {}
+      }
+
+      function saveGameSnapshot() {
+        try {
+          const snap = {
+            ts: Date.now(),
+            selectedChar, selectedMap, selectedTheme,
+            bestTime, activeLoadout,
+            lap: player ? player.lap : 1
+          };
+          localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(snap));
+          showToast('GAME SAVED');
+          appendShedMsg('SHED', 'SAVE', `Snapshot saved (${MAPS[selectedMap].name}, ${CHARS[selectedChar].name}).`);
+        } catch (_) { showToast('SAVE ERR'); }
+      }
+
+      document.getElementById('shed-chat-toggle')?.addEventListener('click', () => {
+        shedChatEl.classList.toggle('show');
+        if (shedChatEl.classList.contains('show') && shedChatLog.children.length === 0) {
+          appendShedMsg('WALRUS', KART_API_MODELS.walrus, 'Shed open. Pitch next buttons every 2.5s.');
+        }
+      });
+      document.getElementById('shed-chat-close')?.addEventListener('click', () => shedChatEl.classList.remove('show'));
+      document.getElementById('shed-save-btn')?.addEventListener('click', saveGameSnapshot);
+      shedChatForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const txt = (shedChatInput.value || '').trim();
+        if (!txt) return;
+        shedChatInput.value = '';
+        appendShedMsg('YOU', 'HOST', txt);
+        const ids = ['walrus', 'lobster', 'ducky', 'crow'];
+        const speaker = ids[shedTurnIdx % ids.length];
+        shedTurnIdx++;
+        askKartModel(speaker, `Player said: ${txt}`);
+      });
+
       function update(dt) {
         const nowSec = performance.now() * 0.001;
         if (typeof skyStars !== 'undefined' && skyStars) { skyStars.rotation.y += dt * 0.025; }
         updateDrywellHub(dt, nowSec);
+        if (gameState === 'title' && shedChatEl && shedChatEl.classList.contains('show')) {
+          shedPlannerTimer += dt;
+          if (shedPlannerTimer >= 2.5) {
+            shedPlannerTimer = 0;
+            const ids = ['walrus', 'lobster', 'ducky', 'crow'];
+            const speaker = ids[shedTurnIdx % ids.length];
+            shedTurnIdx++;
+            askKartModel(speaker, `Between races on ${MAPS[selectedMap].name}, theme ${selectedTheme}.`);
+          }
+        }
         updateTheoryBackdrop(dt, nowSec);
         if (toastTimer > 0 && (toastTimer -= dt) <= 0) toastEl.classList.remove('show');
         if (apiCalloutCooldown > 0) apiCalloutCooldown = Math.max(0, apiCalloutCooldown - dt);
@@ -2531,12 +2724,81 @@ READ ME FIRST: END ===== -->
           if (cp.icon) cp.icon.position.y = cp.baseY + Math.sin(nowSec * 3.0 + cp.num * 1.4) * 0.55;
         });
 
+        if (gameState === 'finish' && player && victoryAnim.active) {
+          victoryAnim.timer += dt;
+          const hop = Math.abs(Math.sin(victoryAnim.timer * 5.2)) * 2.2;
+          player.mesh.group.position.y = victoryAnim.baseY + hop;
+          player.mesh.group.rotation.y += dt * 4.5;
+          if (victoryAnim.ring) {
+            const s = 1 + (victoryAnim.timer % 1.2) * 2.4;
+            victoryAnim.ring.scale.set(s, s, 1);
+            victoryAnim.ring.material.opacity = Math.max(0, 0.9 * (1 - (victoryAnim.timer % 1.2) / 1.2));
+          }
+          camera.position.lerp(new THREE.Vector3(player.pos.x - Math.sin(nowSec * 0.6) * 11, player.pos.y + 5.8, player.pos.z - Math.cos(nowSec * 0.6) * 11), Math.min(1, dt * 4));
+          camera.lookAt(player.pos.x, player.pos.y + 1.8, player.pos.z);
+          return;
+        }
         if (gameState !== 'play' || !player) {
           camera.position.lerp(new THREE.Vector3(0.5, 6.2, 13.8), Math.min(1, dt * 4));
           camera.lookAt(0, 2.4, -2.5);
           return;
         }
 
+        if (startLightState.active) {
+          startLightState.elapsed += dt;
+          const gasBtnEl = document.getElementById('btn-gas');
+          if (gasBtnEl) {
+            const inWindow = startLightState.elapsed >= 1.58 && startLightState.elapsed <= 2.05;
+            gasBtnEl.classList.toggle('skill-window', inWindow);
+          }
+          const gasHeldNow = input.gas || joy.throttle > 0.05;
+          const l1 = document.getElementById('lamp-1');
+          const l2 = document.getElementById('lamp-2');
+          const l3 = document.getElementById('lamp-3');
+          if (startLightState.elapsed >= 0.35 && startLightState.lampStage < 1) {
+            startLightState.lampStage = 1; l1?.classList.add('on'); playChime('item');
+          }
+          if (startLightState.elapsed >= 1.05 && startLightState.lampStage < 2) {
+            startLightState.lampStage = 2; l2?.classList.add('on'); playChime('item');
+          }
+          if (gasHeldNow && startLightState.elapsed < 1.35) {
+            startLightState.earlyRev = (startLightState.earlyRev || 0) + dt * 2.0;
+          }
+          if (gasHeldNow && startLightState.elapsed >= 1.58 && startLightState.elapsed <= 2.05) {
+            startLightState.timedHit = true;
+          }
+          if (startLightState.elapsed >= 1.75 && startLightState.lampStage < 3) {
+            startLightState.lampStage = 3;
+            l1?.classList.remove('on'); l2?.classList.remove('on'); l3?.classList.add('on');
+            if (player.mesh?.bodyGroup) player.mesh.bodyGroup.position.y = 0;
+            if (startLightState.timedHit && (startLightState.earlyRev || 0) < 1.15) {
+              player.speed = CHARS[player.id].maxSpeed * 1.28;
+              driftBoostTimer = 1.35;
+              playChime('boost');
+              showToast('POWER START!');
+            } else if ((startLightState.earlyRev || 0) >= 1.15) {
+              player.speed = 6;
+              stewState.wobble = Math.min(2.6, stewState.wobble + 0.65);
+              playChime('item');
+              showToast('TOO EARLY! SPINOUT');
+            } else {
+              playChime('boost');
+              showToast('GO!');
+            }
+          }
+          if (startLightState.elapsed >= 2.25) {
+            startLightState.active = false;
+            document.getElementById('start-lights')?.classList.remove('show');
+            document.getElementById('btn-gas')?.classList.remove('skill-window');
+          }
+          // Subtle engine rev vibration on the grid
+          if (player.mesh?.bodyGroup) {
+            player.mesh.bodyGroup.position.y = gasHeldNow ? Math.sin(nowSec * 45) * 0.06 : 0;
+          }
+          camera.position.lerp(new THREE.Vector3(player.pos.x - Math.sin(player.angle)*13.5, player.pos.y+6.8, player.pos.z - Math.cos(player.angle)*13.5), Math.min(1, dt*8.5));
+          camera.lookAt(player.pos.x + Math.sin(player.angle)*6, player.pos.y+1.8, player.pos.z + Math.cos(player.angle)*6);
+          return;
+        }
         raceTime += dt;
         const pCfg = CHARS[player.id], tire = getTireSpec(), exhaust = getExhaustSpec();
         if (activeBuff && (activeBuff.time -= dt) <= 0) { activeBuff = null; clearMoleculeAura(); buffHud.classList.remove('show','co2','ch4'); }
@@ -2940,7 +3202,7 @@ READ ME FIRST: END ===== -->
         player._bumpCd = Math.max(0, (player._bumpCd || 0) - dt);
         rivals.forEach((r, idx) => {
           const gap = player.progress - r.progress;
-          r.speed += (CHARS[r.id].maxSpeed * Math.max(0.84, Math.min(1.09, 0.94 + gap*0.25 + idx*0.015)) - r.speed) * Math.min(1, dt*2.5);
+          r.speed += (CHARS[r.id].maxSpeed * Math.max(0.92, Math.min(1.16, 1.03 + gap*0.28 + idx*0.02)) - r.speed) * Math.min(1, dt*2.8);
           r.tPos += (r.speed * dt) / 860; if (r.tPos >= 1) { r.tPos -= 1; r.lap++; }
           const pt = trackCurve.getPointAt(r.tPos), tan = trackCurve.getTangentAt(r.tPos).normalize(), right = new THREE.Vector3().crossVectors(tan, up).normalize();
           const targetR = pt.clone().addScaledVector(right, r.laneOffset);
@@ -2948,7 +3210,9 @@ READ ME FIRST: END ===== -->
           r.pos.lerp(targetR, Math.min(1, dt*6));
           const rSolid = getSolidHeightAt(r.pos, pt.y + 1.6);
           r.pos.y = Math.max(rSolid, r.pos.y);
-          r.angle = Math.atan2(tan.x, tan.z); r.progress = (r.lap - 1) + r.tPos;
+          r.angle = Math.atan2(tan.x, tan.z);
+          const rawRProg = (r.lap - 1) + r.tPos;
+          r.progress = Math.min(player.progress + 0.65, rawRProg);
           r.mesh.group.position.copy(r.pos); r.mesh.group.rotation.y = r.angle;
           if (r.mesh.shadowMesh) { r.mesh.shadowMesh.position.set(r.pos.x, r.pos.y + 0.07, r.pos.z); r.mesh.shadowMesh.rotation.y = r.angle; }
           const bdx = player.pos.x - r.pos.x;
