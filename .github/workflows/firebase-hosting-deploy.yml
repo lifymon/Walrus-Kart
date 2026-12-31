@@ -13,10 +13,10 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/sa.json
         run: |
           printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT_WALRUS_KART }}' > /tmp/sa.json
-          npx firebase-tools@latest hosting:sites:create walruskart --project walruskart || true
+          npx firebase-tools@latest hosting:sites:create walrus-kart --project walrus-kart || true
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_WALRUS_KART }}
           channelId: live
-          projectId: walruskart
+          projectId: walrus-kart
