@@ -617,9 +617,18 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       };
       const LOADOUT_KEY = 'wk_loadout_v2';
       const activeLoadout = Object.assign(
-        { tires: 'stock', exhaust: 'pipe', roof: 'turbine', sens: 1.0, driftChg: 1.0 },
+        { tires: 'stock', exhaust: 'pipe', roof: 'turbine', sens: 1.0, driftChg: 1.0, paint: null },
         JSON.parse(localStorage.getItem(LOADOUT_KEY) || 'null') || {}
       );
+      if (activeLoadout.paint && !/^#[0-9a-fA-F]{6}$/.test(activeLoadout.paint)) {
+        activeLoadout.paint = null;
+      }
+      function getKartPaint(charId, isPlayerKart) {
+        if (isPlayerKart && typeof activeLoadout.paint === 'string' && /^#[0-9a-fA-F]{6}$/.test(activeLoadout.paint)) {
+          return new THREE.Color(activeLoadout.paint);
+        }
+        return CHARS[charId].accent;
+      }
       function getTireSpec() { return GARAGE_PARTS.tires.find(x => x.id === activeLoadout.tires) || GARAGE_PARTS.tires[0]; }
       function getExhaustSpec() { return GARAGE_PARTS.exhaust.find(x => x.id === activeLoadout.exhaust) || GARAGE_PARTS.exhaust[0]; }
       function saveLoadout() { localStorage.setItem(LOADOUT_KEY, JSON.stringify(activeLoadout)); }
@@ -870,7 +879,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       const CHARS = {
-        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x8b5a2b, accent: 0x8b5a2b, dot: '#8b5a2b', maxSpeed: 51.0, accel: 19.0, brake: 34.0, turnRate: 1.72, grip: 0.86, offRoadFactor: 0.56, mass: 1.8 },
+        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x9333ea, accent: 0x9333ea, dot: '#9333ea', maxSpeed: 51.0, accel: 19.0, brake: 34.0, turnRate: 1.72, grip: 0.86, offRoadFactor: 0.56, mass: 1.8 },
         lobster: { name: 'LOBSTER', skill: 'STORM SNAP', laneBias: -8.5, cutChance: 0.78, color: 0xdc2626, accent: 0xdc2626, dot: '#dc2626', maxSpeed: 48.0, accel: 26.0, brake: 38.0, turnRate: 2.06, grip: 0.93, offRoadFactor: 0.62, mass: 1.15 },
         ducky:   { name: 'DUCKY',   skill: 'GRASS CUT',  laneBias: -13.5,cutChance: 0.92, color: 0xfacc15, accent: 0xfacc15, dot: '#facc15', maxSpeed: 45.0, accel: 26.0, brake: 36.0, turnRate: 2.48, grip: 0.99, offRoadFactor: 0.80, mass: 0.95 },
         crow:    { name: 'CROW',    skill: 'APEX DIVE',  laneBias:  4.0, cutChance: 0.65, color: 0x111318, accent: 0x111318, dot: '#111318', maxSpeed: 45.0, accel: 30.0, brake: 36.0, turnRate: 2.28, grip: 0.96, offRoadFactor: 0.62, mass: 1.0 }
@@ -2747,15 +2756,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         g.strokeStyle = stripeColor;
         g.globalAlpha = 0.28;
         g.lineWidth = 4;
-        for (let s = -h; s < w + h; s += 11) {
-          wobblyLine(g, x + s, y, x + s - h * 0.6, y + h, 3, 6);
+        for (let s = -h; s < w + h; s += 14) {
+          g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s - h * 0.55, y + h); g.stroke();
         }
         g.restore();
       }
 
       function makeChassisCrayonTex(charId, isPlayerKart = false) {
         const meta = {
-          walrus:  { bg: '#8b5a2b', hatch: '#5c3a1e', stripe: '#6b421e', num: '#1' },
+          walrus:  { bg: '#9333ea', hatch: '#7e22ce', stripe: '#7e22ce', num: '#1' },
           lobster: { bg: '#dc2626', hatch: '#7f1d1d', stripe: '#991b1b', num: '#2' },
           ducky:   { bg: '#facc15', hatch: '#a16207', stripe: '#eab308', num: '#3' },
           crow:    { bg: '#111318', hatch: '#050608', stripe: '#1f2430', num: '#4' }
@@ -2933,7 +2942,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const wCh = charId === 'walrus' ? 2.6 : 2.2;
         const chassis = new THREE.Mesh(new THREE.BoxGeometry(wCh, 0.72, 3.7), new THREE.MeshStandardMaterial({ map: makeChassisCrayonTex(charId, isPlayerKart), roughness: 0.65, metalness: 0.1 }));
         chassis.position.y = 0.72; bodyGroup.add(chassis);
-        const noseColor = (isPlayerKart && activeLoadout.paint) ? new THREE.Color(activeLoadout.paint) : cfg.accent;
+        const noseColor = getKartPaint(charId, isPlayerKart);
         const nose = new THREE.Mesh(new THREE.BoxGeometry(wCh * 0.88, 0.46, 0.82), new THREE.MeshStandardMaterial({ color: noseColor, roughness: 0.45, metalness: 0.25 }));
         nose.position.set(0, 0.62, 1.92); bodyGroup.add(nose);
         const spoiler = new THREE.Mesh(new THREE.BoxGeometry(wCh*0.98, 0.18, 0.56), new THREE.MeshStandardMaterial({ color: noseColor }));
@@ -3050,7 +3059,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
         // Cozy 3D depth props (chunky side pods + gently softened outline corners)
         const podGeo = new THREE.BoxGeometry(0.52, 0.44, 1.9);
-        const podMat = new THREE.MeshStandardMaterial({ color: isPlayerKart && activeLoadout.paint ? new THREE.Color(activeLoadout.paint) : cfg.color, roughness: 0.55 });
+        const podMat = new THREE.MeshStandardMaterial({ color: getKartPaint(charId, isPlayerKart), roughness: 0.55 });
         const podL = new THREE.Mesh(podGeo, podMat); podL.position.set(-wCh * 0.52, 0.66, -0.15);
         const podR = podL.clone(); podR.position.x = wCh * 0.52;
         const podEdgeMat = new THREE.LineBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.78 });
@@ -3280,16 +3289,19 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       function spawnRacers() {
         clearKarts();
         const up = new THREE.Vector3(0,1,0), sPt = sampledPoints[0], sTan = sampledTangents[0], sRight = new THREE.Vector3().crossVectors(sTan, up).normalize(), sAngle = Math.atan2(sTan.x, sTan.z);
-        const activeHumanIds = [selectedChar];
-        if (onlineEnabled && remoteRacers && remoteRacers.size > 0) {
-          // Track remote peer count; bots only fill remaining slots up to 4 total racers
-        }
-        const humanSlots = Math.min(3, 1 + (onlineEnabled && remoteRacers ? remoteRacers.size : 0));
-        const botPool = Object.keys(CHARS);
+        const remoteListForSpawn = onlineEnabled && remoteRacers ? Array.from(remoteRacers.values()) : [];
+        const humanSlots = Math.min(3, 1 + remoteListForSpawn.length);
+        const usedByHumans = new Set([selectedChar]);
         const order = [selectedChar];
         for (let slot = 1; slot < 4; slot++) {
-          const pick = botPool[(slot - 1) % botPool.length];
-          order.push(pick);
+          if (slot < humanSlots) {
+            const remChar = remoteListForSpawn[slot - 1]?.char;
+            order.push(CHARS[remChar] ? remChar : selectedChar);
+          } else {
+            const unusedBot = Object.keys(CHARS).find(id => !usedByHumans.has(id) && !order.includes(id));
+            const fallbackBot = Object.keys(CHARS).find(id => id !== selectedChar) || Object.keys(CHARS)[0];
+            order.push(unusedBot || fallbackBot);
+          }
         }
         order.forEach((id, i) => {
           const isHumanSlot = i < humanSlots;
