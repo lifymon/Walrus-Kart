@@ -857,10 +857,10 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       const CHARS = {
-        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x9a5b28, accent: 0xffb703, dot: '#ffb703', maxSpeed: 49.0, accel: 20.5, brake: 34.0, turnRate: 1.85, grip: 0.90, offRoadFactor: 0.56, mass: 1.8 },
-        lobster: { name: 'LOBSTER', skill: 'STORM SNAP', laneBias: -8.5, cutChance: 0.78, color: 0xff1e1e, accent: 0xff3b30, dot: '#ff1e1e', maxSpeed: 46.8, accel: 28.0, brake: 38.0, turnRate: 2.38, grip: 0.97, offRoadFactor: 0.62, mass: 1.15 },
-        ducky:   { name: 'DUCKY',   skill: 'GRASS CUT',  laneBias: -13.5,cutChance: 0.92, color: 0xffe600, accent: 0xff9500, dot: '#ffe600', maxSpeed: 45.2, accel: 25.0, brake: 36.0, turnRate: 2.25, grip: 0.93, offRoadFactor: 0.80, mass: 0.95 },
-        crow:    { name: 'CROW',    skill: 'APEX DIVE',  laneBias:  4.0, cutChance: 0.65, color: 0x3b1899, accent: 0x22e3ff, dot: '#22e3ff', maxSpeed: 47.4, accel: 24.0, brake: 36.0, turnRate: 2.05, grip: 0.95, offRoadFactor: 0.62, mass: 1.0 }
+        walrus:  { name: 'WALRUS',  skill: 'BELLY SLAM', laneBias:  9.5, cutChance: 0.35, color: 0x8b5a2b, accent: 0x8b5a2b, dot: '#8b5a2b', maxSpeed: 51.0, accel: 19.0, brake: 34.0, turnRate: 1.72, grip: 0.86, offRoadFactor: 0.56, mass: 1.8 },
+        lobster: { name: 'LOBSTER', skill: 'STORM SNAP', laneBias: -8.5, cutChance: 0.78, color: 0xdc2626, accent: 0xdc2626, dot: '#dc2626', maxSpeed: 48.0, accel: 26.0, brake: 38.0, turnRate: 2.06, grip: 0.93, offRoadFactor: 0.62, mass: 1.15 },
+        ducky:   { name: 'DUCKY',   skill: 'GRASS CUT',  laneBias: -13.5,cutChance: 0.92, color: 0xfacc15, accent: 0xfacc15, dot: '#facc15', maxSpeed: 45.0, accel: 26.0, brake: 36.0, turnRate: 2.48, grip: 0.99, offRoadFactor: 0.80, mass: 0.95 },
+        crow:    { name: 'CROW',    skill: 'APEX DIVE',  laneBias:  4.0, cutChance: 0.65, color: 0x111318, accent: 0x111318, dot: '#111318', maxSpeed: 45.0, accel: 30.0, brake: 36.0, turnRate: 2.28, grip: 0.96, offRoadFactor: 0.62, mass: 1.0 }
       };
       const SECTORS = [{ color: '#22e3ff' }, { color: '#e879f9' }, { color: '#f5b835' }, { color: '#ff5d5d' }];
       const ITEMS = {
@@ -2745,11 +2745,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
       function makeChassisCrayonTex(charId, isPlayerKart = false) {
         const meta = {
-          walrus:  { bg: '#a4642e', hatch: '#5c3a1e', stripe: '#ffb703', num: '#1' },
-          lobster: { bg: '#ff1e1e', hatch: '#991b1b', stripe: '#22e3ff', num: '#2' },
-          ducky:   { bg: '#ffe600', hatch: '#b45309', stripe: '#ff7a00', num: '#3' },
-          crow:    { bg: '#3b1899', hatch: '#0f172a', stripe: '#22e3ff', num: '#4' }
-        }[charId] || { bg: '#9c6f44', hatch: '#5c3a1e', stripe: '#f5b835', num: '#1' };
+          walrus:  { bg: '#8b5a2b', hatch: '#5c3a1e', stripe: '#6b421e', num: '#1' },
+          lobster: { bg: '#dc2626', hatch: '#7f1d1d', stripe: '#991b1b', num: '#2' },
+          ducky:   { bg: '#facc15', hatch: '#a16207', stripe: '#eab308', num: '#3' },
+          crow:    { bg: '#111318', hatch: '#050608', stripe: '#1f2430', num: '#4' }
+        }[charId] || { bg: '#8b5a2b', hatch: '#5c3a1e', stripe: '#6b421e', num: '#1' };
 
         const c = document.createElement('canvas');
         c.width = 256; c.height = 256;
