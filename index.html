@@ -23,9 +23,6 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Walrus Kart 3D — Pathing Edition</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
     :root {
       --bg: #08090c;
@@ -64,7 +61,6 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       border: 1.5px solid rgba(245, 184, 53, 0.42);
       box-shadow: 0 2px 8px rgba(0,0,0,0.72);
       white-space: nowrap;
-      backdrop-filter: blur(4px);
     }
     .rpg-meta {
       display: flex; flex-direction: column; line-height: 1.18;
@@ -531,12 +527,9 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
     #map-wheel-list .hub-chip.active { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,255,255,0.8) !important; transform: scale(1.07); }
     /* neon signs that sit a bit sideways */
     .hub-title-mini { transform: translateX(-50%) rotate(-5deg) skewX(-8deg); color: #ffe23a; -webkit-text-stroke: 6px #4a0606; text-shadow: none;
-      animation: neon-hum 2.6s ease-in-out infinite; }
+      filter: drop-shadow(0 0 4px #ff9a00) drop-shadow(0 0 13px #ff1a0a); animation: neon-hum 2.6s ease-in-out infinite; will-change: opacity; }
     .hub-title-mini b { color: #ff3a1e; -webkit-text-stroke-color: #ffe23a; font-size: 1.18em; }
-    @keyframes neon-hum {
-      0%, 100% { filter: drop-shadow(0 0 3px #ff7a00) drop-shadow(0 0 10px #ff1a0a); }
-      50% { filter: drop-shadow(0 0 6px #ffc400) drop-shadow(0 0 18px #ff1a0a); }
-    }
+    @keyframes neon-hum { 0%, 100% { opacity: 0.92; } 50% { opacity: 1; } }
     .hub-caption { top: 82px; transform: translateX(-50%) rotate(-4deg) skewX(-10deg); font-size: 0.86rem; border-radius: 7px;
       background: rgba(11,15,32,0.72); box-shadow: 0 0 10px currentColor, inset 0 0 9px currentColor; text-shadow: 0 0 7px currentColor, 0 0 2px currentColor; }
     .hub-caption i { text-shadow: 0 0 6px rgba(255,255,255,0.85); }
@@ -715,6 +708,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
   <script>
     (() => {
       'use strict';
+      // saved settings that never throw: some sandboxed viewers block storage, then it just lasts for this visit
+      const store = (() => {
+        const mem = new Map(), box = () => window.localStorage;
+        return {
+          getItem: (k) => { try { return box().getItem(k); } catch (_) { return mem.has(k) ? mem.get(k) : null; } },
+          setItem: (k, v) => { try { box().setItem(k, v); } catch (_) { mem.set(k, String(v)); } },
+          removeItem: (k) => { try { box().removeItem(k); } catch (_) { mem.delete(k); } }
+        };
+      })();
       window.addEventListener('error', (ev) => {
         try {
           const el = document.getElementById('toast');
@@ -750,6 +752,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const themeHud = document.getElementById('theme-hud');
       const pitHud = document.getElementById('pit-hud');
       const netHud = document.getElementById('net-hud');
+      const midLapTimer = document.getElementById('mid-lap-timer');
       const rpgRankBar = document.getElementById('rpg-rank-bar');
 
       // Garage Parts & Tuning
@@ -773,7 +776,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const LOADOUT_KEY = 'wk_loadout_v2';
       const activeLoadout = Object.assign(
         { tires: 'stock', exhaust: 'pipe', roof: 'turbine', sens: 1.0, driftChg: 1.0, paint: null },
-        JSON.parse(localStorage.getItem(LOADOUT_KEY) || 'null') || {}
+        JSON.parse(store.getItem(LOADOUT_KEY) || 'null') || {}
       );
       if (activeLoadout.paint && !/^#[0-9a-fA-F]{6}$/.test(activeLoadout.paint)) {
         activeLoadout.paint = null;
@@ -786,13 +789,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
       function getTireSpec() { return GARAGE_PARTS.tires.find(x => x.id === activeLoadout.tires) || GARAGE_PARTS.tires[0]; }
       function getExhaustSpec() { return GARAGE_PARTS.exhaust.find(x => x.id === activeLoadout.exhaust) || GARAGE_PARTS.exhaust[0]; }
-      function saveLoadout() { localStorage.setItem(LOADOUT_KEY, JSON.stringify(activeLoadout)); }
+      function saveLoadout() { store.setItem(LOADOUT_KEY, JSON.stringify(activeLoadout)); }
 
       // Stew / Electronic Speed-Road WobWob State
       const stewState = { wobble: 0, stormCombo: 0, padBoostTimer: 0 };
       const lobsterLimit = { maxCharges: 3, used: 0, lap: 1, cooldown: 0 };
       let eStrips = []; let gravWells = []; let checkpoints = []; let nextCpIdx = 1; 
       let roadTraps = [];
+      const STRIP_LIFE = 5;   // seconds a spike strip stays down
+      let stripSerial = 0;
       let homingProjectiles = [];
 
       function triggerStewPad(isElectronicStrip = false) {
@@ -835,8 +840,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const API_KEY_STORAGE = 'walrus_gemini_api_key', API_MODEL_STORAGE = 'walrus_gemini_model';
       let apiCalloutCooldown = 0;
       async function triggerFlashLiteCallout(reason) {
-        const key = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-        const model = (KART_API_MODELS[selectedChar] || localStorage.getItem(API_MODEL_STORAGE) || 'gemini-2.5-flash-lite').trim();
+        const key = (store.getItem(API_KEY_STORAGE) || '').trim();
+        const model = (KART_API_MODELS[selectedChar] || store.getItem(API_MODEL_STORAGE) || 'gemini-2.5-flash-lite').trim();
         if (!key || apiCalloutCooldown > 0) return;
         apiCalloutCooldown = 12;
         try {
@@ -869,6 +874,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const serverNow = () => Date.now() + serverSkew;
       let myGridSlot = 0;
       const gridSlotOf = new Map();   // where each player of the lobby stands on the start line
+      // One lobby, one game. Firebase only carries messages, so one player's phone (the caller) runs the bots and
+      // reports them, and every phone reports what its own karts did: crates taken, spikes laid or popped, zaps fired.
+      const CALLER_SILENCE = 2500;   // ms without a word before the next phone takes the bots over
+      let hostId = null, hostEpoch = 0, shareRefused = false, raceGoAt = 0, evSeq = 0, evOut = [];
+      const botWire = new Map(), poppedStrips = new Set();
       const randomMap = () => { const keys = Object.keys(MAPS); return keys[Math.floor(Math.random() * keys.length)]; };
       const serverSaysNo = () => { if (queueActive && activeUid) showToast('ONLINE BLOCKED BY SERVER'); };
 
@@ -879,7 +889,112 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (activeUid && pkt.id === activeUid) return;
         if (pkt.ts && (serverNow() - pkt.ts) > MP_TTL_MS) return;
         if (pkt.map && pkt.map !== selectedMap) return;
-        remoteRacers.set(pkt.id, { id: pkt.id, char: pkt.char || selectedChar, lap: Number(pkt.lap || 1), progress: Number(pkt.progress || 0), x: pkt.x, y: pkt.y, z: pkt.z, angle: pkt.angle, lastSeen: Date.now() });
+        const was = remoteRacers.get(pkt.id), g = pkt.g || {};
+        remoteRacers.set(pkt.id, { id: pkt.id, char: pkt.char || selectedChar, lap: Number(pkt.lap || 1), progress: Number(pkt.progress || 0), ...motion(pkt, was), fx: g.fx || 0, lastEv: was?.lastEv || 0, lastSeen: Date.now() });
+        if (sharing()) hearShared(pkt, g);
+      }
+      // where something is and how fast it is going, from this report and the one before
+      function motion(now, was) {
+        const secs = was && now.ts && was.ts ? (now.ts - was.ts) / 1000 : 0;
+        let vx = secs < 0.6 && was ? was.vx || 0 : 0, vz = secs < 0.6 && was ? was.vz || 0 : 0, va = secs < 0.6 && was ? was.va || 0 : 0;
+        if (secs > 0.02 && secs < 0.6) { vx = (now.x - was.x) / secs || 0; vz = (now.z - was.z) / secs || 0; va = turnOf(now.angle, was.angle) / secs || 0; if (Math.hypot(vx, vz) > 95) vx = vz = va = 0; }   // a jump that big is a rescue, not speed
+        return { x: now.x, y: now.y, z: now.z, angle: now.angle, ts: now.ts, vx, vz, va };
+      }
+      function hearShared(pkt, g) {
+        const entry = remoteRacers.get(pkt.id), age = Math.max(0, (serverNow() - pkt.ts) / 1000 || 0);
+        for (const [n, kind, since, ...a] of g.ev || []) {   // each thing that happened, once
+          if (n <= entry.lastEv) continue;
+          entry.lastEv = n;
+          if (gameState === 'play') replay(kind, since + age, a);
+        }
+        if (!g.e) return;
+        // who runs the bots: the newest claim wins, the earlier grid slot if two claim at once
+        if (g.e > hostEpoch || (g.e === hostEpoch && slotFor(pkt.id) < (hostId ? slotFor(hostId) : 9))) { hostId = pkt.id; hostEpoch = g.e; }
+        if (pkt.id !== hostId) return;
+        for (const [slot, x, y, z, angle, speed, lap, progress, nextCp, done, fx] of g.bt || [])
+          botWire.set(slot, { ...motion({ x, y, z, angle, ts: pkt.ts }, botWire.get(slot)), speed, lap, progress, nextCp, done, fx });
+      }
+      const kartAt = slot => allKarts.find(k => k.slot === slot) || null;
+      // something another phone's kart did, shown here
+      function replay(kind, age, a) {
+        if (kind === 'b') {
+          const b = mysteryBoxes[a[0]];
+          if (b && age < 5) { b.active = false; b.respawnTimer = 5 - age; b.mesh.visible = false; }
+        } else if (kind === 's') {
+          const [id, slot, x, y, z, tea] = a, left = STRIP_LIFE - age, owner = kartAt(slot);
+          if (left > 0.2 && !poppedStrips.has(id) && !roadTraps.some(t => t.id === id)) {
+            spawnRoadTrap(new THREE.Vector3(x, y, z), tea ? 0xf59e0b : 0x22e3ff, owner, left, id);
+            if (owner?.id === 'crow') crowQuip();
+          }
+        } else if (kind === 'p') {
+          poppedStrips.add(a[0]);
+          const i = roadTraps.findIndex(t => t.id === a[0]);
+          if (i >= 0) { scene.remove(roadTraps[i].mesh); roadTraps.splice(i, 1); }
+        } else if (kind === 'z') {
+          const [slot, x, y, z, aim, at] = a, owner = kartAt(slot);
+          if (owner && age < 2) spawnGuidedProjectile(new THREE.Vector3(x, y, z), aim, owner, kartAt(at));
+        }
+      }
+
+      // ---------- saying what happened here ----------
+      const sharing = () => Boolean(dbRef) && !shareRefused;
+      const num = v => Number.isFinite(v) ? +v.toFixed(2) : 0;
+      function share(kind, ...a) { if (sharing()) evOut.push({ n: ++evSeq, kind, at: serverNow(), a }); }
+      const kartFx = (shield, boost, drift, side, spin, level) => (shield ? 1 : 0) + (boost ? 2 : 0) + (drift ? 4 : 0) + (side > 0 ? 8 : 0) + (spin ? 16 : 0) + level * 32;
+      function sharedPart(uid) {
+        const now = serverNow();
+        evOut = evOut.filter(e => now - e.at < 3000);   // said again for a few seconds, so nobody misses it
+        const g = { fx: kartFx(activeBuff?.type === 'SHD', driftBoostTimer > 0 || stewState.padBoostTimer > 0, isDrifting, player.driftDir, player.spinTimer > 0, driftLevel(driftCharge)) };
+        if (evOut.length) g.ev = evOut.map(e => [e.n, e.kind, num((now - e.at) / 1000), ...e.a]);
+        if (hostId === uid && gameState === 'play') {
+          g.e = hostEpoch;
+          const rows = rivals.filter(k => k.botDriven).map(k => [k.slot, num(k.pos.x), num(k.pos.y), num(k.pos.z), num(k.angle), num(k.speed), k.lap, +(k.progress || 0).toFixed(3), k.nextCp || 1, num(k.done || 0),
+            kartFx(k.buff?.type === 'SHD', k.boostT > 0 || k.padT > 0, k.drifting, k.driftDir, k.spinTimer > 0, driftLevel(k.charge || 0))]);
+          if (rows.length) g.bt = rows;
+        }
+        return g;
+      }
+
+      // ---------- who runs the bots ----------
+      const stillRacing = id => { const e = remoteRacers.get(id); return Boolean(e) && Date.now() - e.lastSeen < CALLER_SILENCE && !(e.progress > TOTAL_LAPS); };
+      const slotFor = id => id === getWriteId() ? myGridSlot : gridSlotOf.get(id) ?? 9;
+      // the earliest grid slot still racing; if that phone goes quiet or finishes, the next one takes over
+      function pickCaller() {
+        if (!sharing()) return;
+        const me = getWriteId();
+        if (hostId && hostId !== me && !stillRacing(hostId)) hostId = null;
+        if (hostId) return;
+        const first = [...gridSlotOf.keys()].filter(stillRacing).concat(me).sort((a, b) => slotFor(a) - slotFor(b))[0];
+        if (first === me) { hostId = me; hostEpoch++; }
+      }
+      // a kart another phone is running: drawn from what that phone last said
+      function mirrorKart(r, s, dt) {
+        if (!s) return;
+        r.mirrored = true;
+        if (typeof s.x === 'number' && typeof s.z === 'number') {
+          // aim where it is by now (timed from when the update was sent), so a late one does not jerk it
+          const age = Math.max(0, Math.min(0.25, (serverNow() - s.ts) / 1000 || 0)), tx = s.x + s.vx * age, tz = s.z + s.vz * age;
+          const ease = Math.hypot(tx - r.pos.x, tz - r.pos.z) > 30 ? 1 : Math.min(1, dt * 12);
+          r.pos.x += (tx - r.pos.x) * ease;
+          r.pos.z += (tz - r.pos.z) * ease;
+          if (typeof s.y === 'number') r.pos.y += (s.y - r.pos.y) * ease;
+          if (typeof s.angle === 'number') r.angle += turnOf(s.angle + s.va * age, r.angle) * ease;
+          r.speed = s.speed ?? Math.hypot(s.vx, s.vz);
+        }
+        if (typeof s.lap === 'number') r.lap = s.lap;
+        if (typeof s.progress === 'number') r.progress = s.progress;
+        if (s.nextCp) { r.nextCp = s.nextCp; r.done = s.done; }
+        r.fx = s.fx || 0;
+        r.buff = r.fx & 1 ? { type: 'SHD', time: 9 } : null;
+        r.mesh.group.position.copy(r.pos);
+        r.mesh.group.rotation.y = r.angle;
+        if (r.mesh.rivalArrowMesh?.visible) r.mesh.rivalArrowMesh.lookAt(camera.position);
+        if (r.mesh.shadowMesh) { r.mesh.shadowMesh.position.set(r.pos.x, r.pos.y + 0.07, r.pos.z); r.mesh.shadowMesh.rotation.y = r.angle; }
+      }
+      // this phone takes over a kart it had only been drawing
+      function wakeBot(r) {
+        Object.assign(r, { mirrored: false, fx: 0, sampleIdx: nearestSample(r.pos.x, r.pos.z).idx, vy: 0, grounded: true, airT: 0, midAir: false, hopT: 0, slip: 0, flight: null, rescue: null,
+          drifting: false, charge: 0, boostT: 0, padT: 0, spinTimer: 0, buff: null, held: null, build: [] });
       }
 
       function bindRoomListeners() {
@@ -928,7 +1043,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         try {
           if (typeof firebase === 'undefined' || !firebase.apps) return;
           const qp = new URLSearchParams(window.location.search).get('fb_db');
-          const raw = localStorage.getItem(FB_CFG_STORAGE);
+          const raw = store.getItem(FB_CFG_STORAGE);
           const stored = raw ? JSON.parse(raw) : null;
           const cfg = qp ? { databaseURL: qp } : ((stored && stored.databaseURL) ? stored : DEFAULT_FB_CFG);
           if (!cfg || !cfg.databaseURL) return;
@@ -942,7 +1057,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           queueRef = null;
         }
       }
-      initFirebaseLobby();
+      // the online library loads on the side: the game starts at once, and still runs where a sandbox blocks it
+      let fbLoading = null, joining = false;
+      function loadFirebase() {
+        if (typeof firebase !== 'undefined') { initFirebaseLobby(); return; }
+        fbLoading = Promise.all(['app', 'database', 'auth'].map(part => new Promise((done, failed) => {
+          const el = document.createElement('script'); el.src = `https://www.gstatic.com/firebasejs/10.14.1/firebase-${part}-compat.js`;
+          el.async = false; el.onload = done; el.onerror = failed; document.head.appendChild(el);
+        }))).then(() => { fbLoading = null; initFirebaseLobby(); syncBestHudForSelection(); }).catch(() => { fbLoading = null; });
+      }
 
       // ---- the queue: every player writes only their own ticket; the lobbies are worked out from all the tickets ----
       function lobbies() {
@@ -1009,7 +1132,10 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         remoteRacers.clear(); gridSlotOf.clear();
         myGridSlot = Math.max(0, L.members.findIndex(e => e.id === uid));
         L.members.forEach((e, slot) => { if (e.id !== uid && slot < LOBBY_SIZE) gridSlotOf.set(e.id, slot); });
-        for (const e of others) remoteRacers.set(e.id, { id: e.id, char: CHARS[e.char] ? e.char : selectedChar, lap: 1, progress: 0, lastSeen: Date.now() + 8000 });
+        for (const e of others) remoteRacers.set(e.id, { id: e.id, char: CHARS[e.char] ? e.char : selectedChar, lap: 1, progress: 0, lastSeen: Date.now() + 3000 });
+        const crew = L.members.slice(0, LOBBY_SIZE);   // everyone works these two out the same way
+        raceGoAt = others.length ? 1000 + (crew.length >= LOBBY_SIZE ? Math.max(...crew.map(e => e.at)) : L.opens + LOBBY_WAIT_MS) : 0;
+        hostId = others.length ? crew[0].id : null; hostEpoch = 1;
         isRankedMatch = others.length > 0;
         if (dbRef) { try { dbRef.off(); } catch (_) {} }
         dbRef = null; lobbyRef = null;
@@ -1028,7 +1154,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const uid = getWriteId();
         if (uid && queueRef && myTicket) { try { queueRef.child(uid).remove(); } catch (_) {} }
         if (dbRef) { try { dbRef.off(); if (uid) dbRef.child(uid).remove(); } catch (_) {} }
-        myTicket = null; dbRef = null; lobbyRef = null; remoteRacers.clear(); gridSlotOf.clear(); myGridSlot = 0;
+        myTicket = null; dbRef = null; lobbyRef = null; remoteRacers.clear(); gridSlotOf.clear(); myGridSlot = 0; raceGoAt = 0; hostId = null; hostEpoch = 0;
         if (queueActive) { queueActive = false; queueTimer = 0; const btn = document.getElementById('play-btn'); if (btn) btn.textContent = 'PLAY'; }
       }
 
@@ -1042,6 +1168,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         } catch (_) {}
       }
 
+      let dcRef = null, dcUid = null, dcAt = 0;
       function broadcastPlayerState() {
         const uid = getWriteId();
         if (!onlineEnabled || !dbRef || !uid || !player) return;
@@ -1058,9 +1185,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           ts: serverNow()
         };
         try {
+          const full = sharing() ? { ...pkt, g: sharedPart(uid) } : pkt;
           const ref = dbRef.child(uid);
-          ref.onDisconnect().remove();
-          ref.set(pkt);
+          // "remove me if I drop" only needs telling once in a while, not with every position
+          if (dcRef !== dbRef || dcUid !== uid || performance.now() - dcAt > 4000) { ref.onDisconnect().remove(); dcRef = dbRef; dcUid = uid; dcAt = performance.now(); }
+          const sent = ref.set(full);
+          // if the server takes the position but not the extra part, stop sending the extra part (bots then run on each phone)
+          if (full !== pkt && sent && sent.catch) sent.catch(() => { const bare = ref.set(pkt); if (bare && bare.then) bare.then(() => { shareRefused = true; }, () => {}); });
         } catch (_) {}
       }
 
@@ -1093,7 +1224,12 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       function startPlayQueueOrRace() {
         ensureAudio();
         onlineEnabled = true;
-        if (queueActive) return;
+        if (queueActive || joining) return;
+        if (fbLoading) {   // tapped PLAY before the online library arrived: give it a moment
+          joining = true; showToast('CONNECTING…');
+          Promise.race([fbLoading, new Promise(r => setTimeout(r, 3500))]).then(() => { joining = false; fbLoading = null; if (gameState === 'title') startPlayQueueOrRace(); });
+          return;
+        }
         leaveMatch();
         initFirebaseLobby();
         isRankedMatch = false;
@@ -1157,13 +1293,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const RANK_KEY = 'walrus_kart_rank_v1';
       const SKILL_KEY = 'walrus_kart_skill_v1';
       const TIERS = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM'];
-      let rankStars = parseInt(localStorage.getItem(RANK_KEY) || '0', 10) || 0;
-      let skillXp = parseInt(localStorage.getItem(SKILL_KEY) || '0', 10) || 0;
+      let rankStars = parseInt(store.getItem(RANK_KEY) || '0', 10) || 0;
+      let skillXp = parseInt(store.getItem(SKILL_KEY) || '0', 10) || 0;
       function getSkillLevel() { return Math.max(1, Math.floor(skillXp / 120) + 1); }
       function grantSkillXp(amount, label = '') {
         const before = getSkillLevel();
         skillXp = Math.max(0, skillXp + amount);
-        try { localStorage.setItem(SKILL_KEY, String(skillXp)); } catch (_) {}
+        try { store.setItem(SKILL_KEY, String(skillXp)); } catch (_) {}
         const after = getSkillLevel();
         if (after > before) showToast(`SKILL LV.${after}!`);
         else if (label) showToast(`${label} +${amount}XP`);
@@ -1174,7 +1310,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const inTier = (s % 4) + 1;
         return { tier: TIERS[tierIdx], stars: inTier, short: `${TIERS[tierIdx][0]}★${inTier}` };
       }
-      function loadBestMap() { try { return JSON.parse(localStorage.getItem(BEST_MAP_KEY) || '{}') || {}; } catch (_) { return {}; } }
+      function loadBestMap() { try { return JSON.parse(store.getItem(BEST_MAP_KEY) || '{}') || {}; } catch (_) { return {}; } }
       function getComboBest(mapId, themeId, charId) {
         const m = loadBestMap();
         return Number(m[`${mapId}|${themeId}|${charId}`] || 0) || 0;
@@ -1184,7 +1320,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const key = `${mapId}|${themeId}|${charId}`;
         if (!m[key] || t < m[key]) {
           m[key] = t;
-          try { localStorage.setItem(BEST_MAP_KEY, JSON.stringify(m)); } catch (_) {}
+          try { store.setItem(BEST_MAP_KEY, JSON.stringify(m)); } catch (_) {}
         }
         return m[key];
       }
@@ -1192,7 +1328,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const cb = getComboBest(selectedMap, selectedTheme, selectedChar);
         bestHud.textContent = cb > 0 ? `BEST ${cb.toFixed(2)}s` : 'BEST --';
       }
-      function loadLb() { try { return JSON.parse(localStorage.getItem(LB_KEY) || '{}') || {}; } catch (_) { return {}; } }
+      function loadLb() { try { return JSON.parse(store.getItem(LB_KEY) || '{}') || {}; } catch (_) { return {}; } }
       const remoteLbByMap = {};
       function fetchFirebaseMapBest(mapId) {
         if (!onlineEnabled || typeof firebase === 'undefined' || !firebase.database || !firebase.apps || !firebase.apps.length) return;
@@ -1263,7 +1399,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           `</div>`;
       }
       let selectedChar = 'walrus', selectedMap = 'drain', gameState = 'title', lookBehind = false;
-      let bestTime = parseFloat(localStorage.getItem(BEST_KEY) || '0') || 0;
+      let bestTime = parseFloat(store.getItem(BEST_KEY) || '0') || 0;
 
       const MAP_SCALE = 1.10;
       const TOTAL_LAPS = 5, TRACK_HALF_W = 26.84, TRACK_SAMPLES = 360;
@@ -1287,10 +1423,17 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       let isDrifting = false, driftCharge = 0, driftBoostTimer = 0, boostPunch = 0;
       let rescueState = { active: false, timer: 0, startPos: null, targetPos: null, carrierMesh: null };
       let startLightState = { active: false, elapsed: 0, revScore: 0, lampStage: 0 };
+      const GREEN_AT = 1.75, PRESS_EARLY = 0.35, PRESS_LATE = 0.45;   // seconds: the power start window around the green light
+      function startGasCheck() {
+        const held = input.gas || joy.throttle > 0.05, t = startLightState.elapsed;
+        if (held && !startLightState.gasWas && t >= GREEN_AT - PRESS_EARLY && t <= GREEN_AT + PRESS_LATE) startLightState.timedHit = true;
+        startLightState.gasWas = held;   // holding it down from before does not count, and is not punished
+        return held;
+      }
 
       let audioCtx = null, engine = null, engGain = null, muted = false;
       const ENGINE_VOL = 0.045;
-      try { muted = localStorage.getItem('walrus_kart_muted') === '1'; } catch (_) {}
+      try { muted = store.getItem('walrus_kart_muted') === '1'; } catch (_) {}
       // two slightly split saws and a square an octave down, muffled and pulsing, over a breath of exhaust noise
       function buildEngine(ctx, dest) {
         const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(dest);
@@ -1367,7 +1510,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
       function toggleSound() {
         muted = !muted;
-        try { localStorage.setItem('walrus_kart_muted', muted ? '1' : '0'); } catch (_) {}
+        try { store.setItem('walrus_kart_muted', muted ? '1' : '0'); } catch (_) {}
         if (muted && engGain && audioCtx) engGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
         if (!muted) ensureAudio();
         syncSoundButtons();
@@ -1562,86 +1705,90 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const input = { left: false, right: false, gas: false, brake: false };
       const joy = { active: false, pointerId: null, steer: 0, throttle: 0 };
 
-      function spawnRoadTrap(pos, colorHex = 0xf59e0b, owner = player) {
+      // the spike strip is welded once per colour; every drop after that is just a copy that shares the same buffers
+      const stripKinds = new Map();
+      function weld(parts) {   // [geometry, colour] pairs -> one buffer with the colour on the points
+        const pos = [], nor = [], col = [], c = new THREE.Color();
+        for (const [g0, hex] of parts) {
+          const g = g0.index ? g0.toNonIndexed() : g0; c.setHex(hex);
+          pos.push(...g.attributes.position.array); if (g.attributes.normal) nor.push(...g.attributes.normal.array);
+          for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+        }
+        const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        if (nor.length) out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        return out;
+      }
+      function spikeStrip(isTea) {
+        if (!stripKinds.has(isTea)) {
+          const dark = [], bright = [], edges = [];
+          dark.push([new THREE.CylinderGeometry(4.9, 5.2, 0.34, 24).translate(0, 0.2, 0), 0x0b0e14]);   // the base disc
+          bright.push([new THREE.TorusGeometry(5.15, 0.24, 8, 28).rotateX(Math.PI / 2).translate(0, 0.36, 0), isTea ? 0xf59e0b : 0x22e3ff]);   // ring, to spot it on dark road
+          for (const [sx, sz, h] of [[0, 0, 2.55], [-2.3, -1.5, 2.15], [2.3, -1.4, 2.15], [-2.2, 1.7, 2.15], [2.2, 1.7, 2.15], [0, -3.1, 1.95], [0, 3.1, 1.95], [-3.4, 0, 1.85], [3.4, 0, 1.85]]) {
+            const cone = new THREE.ConeGeometry(0.68, h, 7).translate(sx, h * 0.5 + 0.28, sz);
+            dark.push([cone, 0x111318]);
+            edges.push([new THREE.EdgesGeometry(cone), 0x000000]);
+            bright.push([new THREE.ConeGeometry(0.22, 0.55, 6).translate(sx, h + 0.12, sz), isTea ? 0xfacc15 : 0xe2e8f0]);
+          }
+          const strip = new THREE.Group();
+          strip.add(new THREE.Mesh(weld(dark), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x2a2e3a })),
+            new THREE.Mesh(weld(bright), new THREE.MeshBasicMaterial({ vertexColors: true })),
+            new THREE.LineSegments(weld(edges), new THREE.LineBasicMaterial({ color: 0x000000 })));
+          stripKinds.set(isTea, strip);
+        }
+        return stripKinds.get(isTea).clone();
+      }
+
+      function spawnRoadTrap(pos, colorHex = 0xf59e0b, owner = player, left = STRIP_LIFE, id = null) {
         if (roadTraps.length > 10) {
           const old = roadTraps.shift();
           scene.remove(old.mesh);
         }
-        const group = new THREE.Group();
-        const isTea = colorHex === 0xf59e0b;
-
-        // Solid black circular spike-strip base
-        const discGeo = new THREE.CylinderGeometry(4.9, 5.2, 0.34, 24);
-        const discMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.65, metalness: 0.45 });
-        const disc = new THREE.Mesh(discGeo, discMat);
-        disc.position.y = 0.2;
-        group.add(disc);
-
-        // Subtle outer accent ring so you can spot it on dark asphalt
-        const rimGeo = new THREE.TorusGeometry(5.15, 0.24, 8, 28);
-        rimGeo.rotateX(Math.PI / 2);
-        const rim = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({ color: isTea ? 0xf59e0b : 0x22e3ff }));
-        rim.position.y = 0.36;
-        group.add(rim);
-
-        // Black tire-puncture spikes with sharp tips pointing straight UP
-        const spikeMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.35, metalness: 0.72 });
-        const tipMat = new THREE.MeshBasicMaterial({ color: isTea ? 0xfacc15 : 0xe2e8f0 });
-        const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000 });
-        const spikeCoords = [
-          [0, 0, 2.55],
-          [-2.3, -1.5, 2.15], [2.3, -1.4, 2.15],
-          [-2.2, 1.7, 2.15], [2.2, 1.7, 2.15],
-          [0, -3.1, 1.95], [0, 3.1, 1.95],
-          [-3.4, 0, 1.85], [3.4, 0, 1.85]
-        ];
-        spikeCoords.forEach(([sx, sz, h]) => {
-          const spikeGroup = new THREE.Group();
-          const coneGeo = new THREE.ConeGeometry(0.68, h, 7);
-          const cone = new THREE.Mesh(coneGeo, spikeMat);
-          cone.position.y = h * 0.5 + 0.28;
-          cone.add(new THREE.LineSegments(new THREE.EdgesGeometry(coneGeo), edgeMat));
-          const tipGeo = new THREE.ConeGeometry(0.22, 0.55, 6);
-          const tip = new THREE.Mesh(tipGeo, tipMat);
-          tip.position.y = h + 0.12;
-          spikeGroup.add(cone, tip);
-          spikeGroup.position.set(sx, 0, sz);
-          group.add(spikeGroup);
-        });
-
+        const group = spikeStrip(colorHex === 0xf59e0b);
         group.position.set(pos.x, pos.y + 0.10, pos.z);
         scene.add(group);
         const blocksShortcut = false;
-        const ownerLap = owner ? (owner.lap || 1) : 1;
-        roadTraps.push({ mesh: group, pos: pos.clone(), ttl: 42.0, hitCooldown: 0, blocksShortcut, ownerLap, owner, armedNextLap: true });
+        const tag = id || `${myGridSlot}:${++stripSerial}`;
+        roadTraps.push({ mesh: group, pos: pos.clone(), ttl: left, hitCooldown: 0, blocksShortcut, owner, id: tag, clear: false });
+        if (!id) share('s', tag, owner ? owner.slot : -1, num(pos.x), num(pos.y), num(pos.z), colorHex === 0xf59e0b ? 1 : 0);
       }
       function isShortcutBlockedByTrap() {
         return roadTraps.some(tr => tr.blocksShortcut);
       }
 
-      function spawnGuidedProjectile(originPos, startAngle, owner = player) {
-        const g = new THREE.Group();
-        const coreGeo = new THREE.OctahedronGeometry(1.15, 0);
-        const coreMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-        const core = new THREE.Mesh(coreGeo, coreMat);
-        core.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo), new THREE.LineBasicMaterial({ color: 0x050608 })));
-        const ringGeo = new THREE.TorusGeometry(1.65, 0.22, 6, 18);
-        ringGeo.rotateX(Math.PI / 2);
-        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x22e3ff }));
-        g.add(core, ring);
+      let boltKind = null;
+      function zapBolt() {
+        if (!boltKind) {
+          const coreGeo = new THREE.OctahedronGeometry(1.15, 0);
+          const core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+          core.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo), new THREE.LineBasicMaterial({ color: 0x050608 })));
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.22, 6, 18).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x22e3ff }));
+          boltKind = new THREE.Group(); boltKind.add(core, ring);
+        }
+        return boltKind.clone();
+      }
+
+      function spawnGuidedProjectile(originPos, startAngle, owner = player, lock = null) {
+        const g = zapBolt();
         const pos = new THREE.Vector3(originPos.x + Math.sin(startAngle) * 4.2, originPos.y + 1.4, originPos.z + Math.cos(startAngle) * 4.2);
         g.position.copy(pos);
         scene.add(g);
         homingProjectiles.push({
           mesh: g,
-          core,
-          ring,
+          core: g.children[0],
+          ring: g.children[1],
           pos,
           angle: startAngle,
           speed: 78.0,
           ttl: 4.5,
-          owner
+          owner,
+          lock
         });
+      }
+      function nearestKart(from, aim) {
+        const x = from.pos.x + Math.sin(aim) * 4.2, z = from.pos.z + Math.cos(aim) * 4.2;
+        let best = null, near = 95;
+        for (const o of allKarts) { const d = Math.hypot(o.pos.x - x, o.pos.z - z); if (o !== from && d < near) { near = d; best = o; } }
+        return best;
       }
 
       function useHeldItem() {
@@ -1708,7 +1855,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       scene.fog = new THREE.FogExp2(0x08090c, 0.0032);
       const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 950);
       const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));   // lowered by the frame watcher only when a phone struggles
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       const drywellHub = new THREE.Group();
@@ -1907,6 +2054,28 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         } else playChime('item');
         return true;
       }
+      // the standings panel: rows are rebuilt only when the order changes (they carry the portraits), the numbers are patched in place
+      let rankAt = 0, rankSig = '', rankRows = [];
+      const spdColor = (kmh) => `hsl(${Math.round(125 * (1 - Math.max(0, Math.min(1, kmh / 185))))}, 95%, 60%)`;
+      function renderRankBar() {
+        const ordered = [...allKarts].sort((a, b) => b.progress - a.progress);
+        const sig = ordered.map(k => k.id + (k.isRemoteHuman ? '*' : '') + (k.isPlayer ? '!' : '')).join();
+        if (sig !== rankSig || !rpgRankBar.firstChild) {
+          rankSig = sig;
+          rpgRankBar.innerHTML = ordered.map(k => `<span class="${k.isPlayer ? 'rpg-slot is-player' : 'rpg-slot'}"><img class="rpg-portrait" src="${getRacerPortrait(k.id).url}" alt="${k.id}" /><span class="rpg-meta"><span class="rpg-top"></span><span class="rpg-sub"><span></span><span class="rpg-spd"></span></span></span></span>`).join('');
+          rankRows = [...rpgRankBar.children].map(el => ({ top: el.querySelector('.rpg-top'), lap: el.querySelector('.rpg-sub > span'), spd: el.querySelector('.rpg-spd') }));
+        }
+        ordered.forEach((k, idx) => {
+          const row = rankRows[idx], kSpd = Math.round(Math.abs(k.speed || 0) * 3.1);
+          const badge = k.isPlayer ? `${getRankBadge(rankStars).short}·LV${getSkillLevel()}` : getRankBadge(idx * 2).short;
+          setText(row.top, `${ordinal(idx + 1)} · ${badge}${k.isRemoteHuman ? ' · RIVAL' : ''}`);
+          setText(row.lap, `${ordinal(Math.min(TOTAL_LAPS, k.lap || 1))} lap · `);
+          if (row.spd._kmh !== kSpd) { row.spd._kmh = kSpd; row.spd.textContent = kSpd; row.spd.style.color = spdColor(kSpd); }
+        });
+      }
+      // writing the same words into the page again still makes the phone redo its layout, so only write changes
+      function setText(el, text) { if (el && el._t !== text) { el._t = text; el.textContent = text; } }
+
       let buildHudLen = 0;
       function renderBuildHud() {
         const el = document.getElementById('build-bar');
@@ -4047,7 +4216,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         snap: 'A coil and a capacitor swing energy to and fro at one pitch. Push in time and it builds.',
         soup: 'Entropy counts the ways things can be arranged. A stirred stew never unstirs itself.'
       };
-      const foundGluons = () => { try { return JSON.parse(localStorage.getItem(GLUON_KEY)) || []; } catch (e) { return []; } };
+      const foundGluons = () => { try { return JSON.parse(store.getItem(GLUON_KEY)) || []; } catch (e) { return []; } };
       function buildSecret(mapId) {
         const W = TRACK_HALF_W, N = TRACK_SAMPLES;
         for (const f of [0.09, 0.59, 0.34, 0.84, 0.16, 0.66]) {
@@ -4071,7 +4240,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (!player || Math.hypot(player.pos.x - q.g.position.x, player.pos.z - q.g.position.z) > 4.2 || Math.abs(player.pos.y - q.y) > 5) return;
         q.taken = true; q.g.visible = false; playChime('win'); starBurst(q.g.position.x, q.y - 1, q.g.position.z);
         const had = foundGluons(), first = !had.includes(q.map);
-        if (first) { had.push(q.map); try { localStorage.setItem(GLUON_KEY, JSON.stringify(had)); } catch (e) {} }
+        if (first) { had.push(q.map); try { store.setItem(GLUON_KEY, JSON.stringify(had)); } catch (e) {} }
         const all = first && had.length >= Object.keys(GLUON_TALES).length;
         say('⚛️', all ? 'All nine! Pull quarks apart and new ones pop up: the strong force never leaves anyone alone. Four friends, one pot.' : GLUON_TALES[q.map], `STRONG FORCE ${had.length}/9`, all ? 7 : 5);
       }
@@ -4320,10 +4489,10 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       function collectBoxes(k) {
-        mysteryBoxes.forEach(b => {
+        mysteryBoxes.forEach((b, i) => {
           if (!b.active || Math.hypot(k.pos.x - b.basePos.x, k.pos.z - b.basePos.z) > 4.6 || Math.abs(k.pos.y - b.basePos.y) > 6) return;
           if (!(k === player ? addAtom(b.itemKey) : botAtom(k, b.itemKey))) return;
-          b.active = false; b.respawnTimer = 5.0; b.mesh.visible = false;
+          b.active = false; b.respawnTimer = 5.0; b.mesh.visible = false; share('b', i);
           if (k === player) {
             const clever = isDrifting || driftBoostTimer > 0 || stewState.padBoostTimer > 0;
             wkHooks.emit('box_collect', { clever, map: selectedMap, char: k.id });
@@ -4340,7 +4509,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           k.speed = Math.min(top * 1.44, k.speed + 18);
           boost(1.5);
         }
-        if (type === 'ZAP') spawnGuidedProjectile(k.pos, me && lookBehind ? k.angle + Math.PI : k.angle, k);
+        if (type === 'ZAP') {
+          const aim = me && lookBehind ? k.angle + Math.PI : k.angle, lock = sharing() ? nearestKart(k, aim) : null;   // online, every phone sends the bolt after the same kart
+          spawnGuidedProjectile(k.pos, aim, k, lock);
+          share('z', k.slot, num(k.pos.x), num(k.pos.y), num(k.pos.z), num(aim), lock ? lock.slot : -1);
+        }
         if (type === 'CO2' && k.id === 'crow') crowQuip();
         if (type === 'TEA' || type === 'CO2') {
           spawnRoadTrap(new THREE.Vector3(k.pos.x - Math.sin(k.angle) * 4.5, k.pos.y, k.pos.z - Math.cos(k.angle) * 4.5), type === 'TEA' ? 0xf59e0b : 0x22e3ff, k);
@@ -4348,6 +4521,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
       }
       // a zap lands: slowed and spun, unless the O3 shield is up
+      // A spin-out is always whole turns, so every kart comes out of it facing the way it went in.
+      function spinOut(k, dt) {
+        if (!(k.spinTimer > 0)) { k.spinLeft = k.spinMark = 0; return; }
+        if (k.spinTimer > (k.spinMark || 0)) k.spinLeft = (k.spinLeft || 0) % (Math.PI * 2) + Math.max(1, Math.round(k.spinTimer * 14.5 / (Math.PI * 2))) * Math.PI * 2;   // a fresh hit
+        const step = k.spinLeft * Math.min(1, dt / k.spinTimer);
+        k.angle += step; k.spinLeft -= step;
+        k.spinTimer = k.spinMark = Math.max(0, k.spinTimer - dt);
+        k.speed = Math.min(k.speed, 14);
+      }
       function hurtKart(o, keep, least, spin) {
         if (buffOf(o)?.type === 'SHD') return false;
         o.speed = Math.max(least, o.speed * keep); o.spinTimer = Math.max(o.spinTimer || 0, spin);
@@ -4447,7 +4629,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
         if (hazards) for (const o of hazards.movers) {
           const a = wrapIdx(o.idx - idx); if (a >= 28) continue;
-          const then = hazLat(o, performance.now() * 0.001 + a * step / Math.max(20, v));
+          const then = hazLat(o, worldClock() + a * step / Math.max(20, v));
           const p = sampledPoints[idx], r = sideAt(idx); let pass = (k.pos.x - p.x) * r.x + (k.pos.z - p.z) * r.z > then ? 1 : -1;   // go round on the side it is already on
           if (Math.abs(then + pass * 13) > 20) pass = -pass;
           if (Math.abs(lane - then) < 12 || (lane - then) * pass < 0) lane = then + pass * 13;
@@ -4540,7 +4722,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const fx = Math.sin(k.angle), fz = Math.cos(k.angle);
         let ahead = Infinity, behind = Infinity;
         for (const o of allKarts) {
-          if (o === k || o.isRemoteHuman) continue;
+          if (o === k || (o.isRemoteHuman && !sharing())) continue;
           const dx = o.pos.x - k.pos.x, dz = o.pos.z - k.pos.z, d = Math.hypot(dx, dz);
           if (dx * fx + dz * fz > 0) ahead = Math.min(ahead, d); else behind = Math.min(behind, d);
         }
@@ -4586,7 +4768,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const cfg = CHARS[k.id], tire = GARAGE_PARTS.tires[0], exhaust = GARAGE_PARTS.exhaust[0];
         if (k.buff && (k.buff.time -= dt) <= 0) k.buff = null;
         k.boostT = Math.max(0, k.boostT - dt); k.padT = Math.max(0, k.padT - dt);
-        if (k.spinTimer > 0) { k.spinTimer = Math.max(0, k.spinTimer - dt); k.angle += dt * 14.5; k.speed = Math.min(k.speed, 14); }
+        spinOut(k, dt);
         eStrips.forEach((s, i) => { k.stripCd[i] = Math.max(0, (k.stripCd[i] || 0) - dt); if (!k.stripCd[i] && k.pos.distanceTo(s.pos) < 8.5) { k.stripCd[i] = 3.5; padKart(k, true); } });
         const g = groundUnder(k), offRoad = Boolean(g.here && g.here.kind === 'grass') && !(k.airT > 0.12 && !k.airHop) && k.buff?.type !== 'H2O';
         const speedMult = paceOf(k.buff, k.boostT, k.padT, exhaust);
@@ -4757,13 +4939,15 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (gameState === 'title') trackGroup.visible = false;
       }
 
+      // in an online race the fish and the train run on the server's clock, so every phone has them in the same place
+      function worldClock(t = performance.now() * 0.001) { return dbRef ? serverNow() / 1000 : t; }
       function updateWorld(dt, t) {
         if (floorTex) {
           floorTex.offset.x += dt * (pal.floor === 'cloud' ? 0.018 : 0.008); floorTex.offset.y += dt * 0.006;
           if (pal.floor === 'lava' || pal.floor === 'soup') floorMesh.position.y = FLOOR_Y + Math.sin(t * 1.3) * 0.6;
         }
-        updateHazards(dt, t);
-        updateTrain(dt, t);
+        updateHazards(dt, worldClock(t));
+        updateTrain(dt, worldClock(t));
         updateSecret(dt, t);
         if (skyMesh) skyMesh.material.uniforms.uTime.value = t % 1000;
         flowTexes.forEach(x => { x.offset.y -= dt * 1.5; });
@@ -5358,21 +5542,16 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       osmTex.needsUpdate = true;
       const osmosisGeo = new THREE.PlaneGeometry(1.35, 1.35);
       osmosisGeo.rotateX(-Math.PI / 2);
+      const puffPool = [];
       function spawnOsmosisPuff(pos, colorHex, isBoost) {
         if (!isBoost) return;
         if (osmosisPuffs.length > 26) {
           const old = osmosisPuffs.shift();
           scene.remove(old.mesh);
         }
-        const mat = new THREE.MeshBasicMaterial({
-          map: osmTex,
-          color: colorHex,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: isBoost ? 0.4 : 0.22,
-          depthWrite: false
-        });
-        const mesh = new THREE.Mesh(osmosisGeo, mat);
+        const mesh = puffPool.find(m => !m.parent) || new THREE.Mesh(osmosisGeo, new THREE.MeshBasicMaterial({ map: osmTex, side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+        if (!puffPool.includes(mesh)) puffPool.push(mesh);
+        const mat = mesh.material; mat.color.set(colorHex); mat.opacity = isBoost ? 0.4 : 0.22;
         mesh.position.set(pos.x, pos.y + 0.35, pos.z);
         mesh.scale.setScalar(isBoost ? 0.85 : 0.55);
         scene.add(mesh);
@@ -5785,7 +5964,8 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         const paint = (isPlayerKart && activeLoadout.paint) ? new THREE.Color(activeLoadout.paint).getHex() : look.body;
         const trim = look.trim, neon = look.neon, carbon = 0x1b1e2c, steel = 0x9aa3bd, lamp = 0xfff6cc, grille = 0x19120c;
         const shell = [];
-        const K = { seatY: 0.56, zD: -0.62, DS: look.DS, lean: 0.06, Rf: 0.53, Wf: 0.82, Rr: 0.63, Wr: 0.96, xF: 1.54, xR: 1.58, zF: 1.85, zR: -1.65, len: 2.85, tips: [], wheel: null, plates: [] };
+        const DRIVER = 0.9;   // the riders, sized against karts that stay as they are
+        const K = { seatY: 0.56, zD: -0.62, DS: look.DS * DRIVER, lean: 0.06, Rf: 0.53, Wf: 0.82, Rr: 0.63, Wr: 0.96, xF: 1.54, xR: 1.58, zF: 1.85, zR: -1.65, len: 2.85, tips: [], wheel: null, plates: [] };
         const horn = (len, r0, r1, base, dir, col, band) => {   // one megaphone; remembers its mouth for the flames
           shell.push(aimAll(megaphone(len, r0, r1, col, band), dir, base[0], base[1], base[2]));
           const d = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize();
@@ -5834,7 +6014,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           const ring = torus(0.46, 0.14, 0xfdfdfd, 0.7, Math.PI * 2, 24, 10); shell.push(move(ring, 0, 1.12, -2.44, -0.16));
           for (let k = 0; k < 4; k++) shell.push(move(torus(0.46, 0.152, 0xe8443a, 0.7, 0.42, 5, 10), 0, 1.12, -2.44, -0.16, 0, k * Math.PI / 2 + 0.58));
         }
-        if (look.wheel) K.wheel = { y: 1.69, z: 0.6, tilt: -0.62, scale: look.wheel * 1.1, foot: [0, 1.25, 1.0] };
+        if (look.wheel) K.wheel = { y: K.seatY + 1.13 * DRIVER, z: K.zD + 1.22 * DRIVER, tilt: -0.62, scale: look.wheel * 1.1, foot: [0, 1.25, 1.0] };   // stays in their hands
         // stub axles out to the wheels
         for (const s of [-1, 1]) {
           shell.push(tube([[s * 0.5, K.Rf, K.zF], [s * (K.xF - 0.2), K.Rf, K.zF]], 0.11, 0.11, steel, 0.9, 3, 7));
@@ -5960,8 +6140,10 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             if (k.botDriven) { if (k.anim) animateKart(k.mesh, dt, t, k.anim); continue; }
             const turn = turnOf(k.angle, k.prevAngle ?? k.angle) / Math.max(dt, 0.001); k.prevAngle = k.angle;
             const calm = (k.tumbleTimer || 0) > 0 ? 0 : Math.max(-1.6, Math.min(1.6, turn));
-            k.slip = (k.slip || 0) + (Math.max(-0.3, Math.min(0.3, calm * 0.2)) - (k.slip || 0)) * Math.min(1, dt * 5);
-            animateKart(k.mesh, dt, t, { steer: calm / 1.1, speed: k.speed, boost: k.speed > CHARS[k.id].maxSpeed * 1.17, drift: k.slip, hit: k.tumbleTimer || 0 });
+            const fx = k.fx || 0, sliding = Boolean(fx & 4), level = fx >> 5;
+            k.slip = (k.slip || 0) + ((sliding ? (fx & 8 ? 0.22 : -0.22) : Math.max(-0.3, Math.min(0.3, calm * 0.2))) - (k.slip || 0)) * Math.min(1, dt * 5);
+            animateKart(k.mesh, dt, t, { steer: calm / 1.1, speed: k.speed, boost: Boolean(fx & 2) || k.speed > CHARS[k.id].maxSpeed * 1.17, drift: k.slip, hit: fx & 16 ? 1 : k.tumbleTimer || 0,
+              shield: fx & 1 ? 2 : 0, flame: sliding ? 0.35 + level * 0.25 : 0, level: sliding ? level : 0, hex: sliding ? DRIFT_BLUE[level] : null });
             k.mesh.group.rotation.y = k.angle + k.slip;
             if (Math.abs(k.slip) > 0.17 && k.speed > 24 && Math.random() < 0.6) {
               const side = k.slip > 0 ? -1 : 1, [x, z] = onKart(k.pos, k.angle + k.slip, side * 1.6, -1.7);
@@ -6150,7 +6332,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           mesh.group.position.copy(pos); mesh.group.rotation.y = sAngle; scene.add(mesh.group);
           if (mesh.shadowMesh) { mesh.shadowMesh.position.set(pos.x, pos.y + 0.08, pos.z); scene.add(mesh.shadowMesh); }
           if (mesh.landRingMesh) { mesh.landRingMesh.position.set(pos.x, pos.y + 0.11, pos.z); scene.add(mesh.landRingMesh); }
-          const k = { id, mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, isRemoteHuman: i > 0 && isHumanSlot, remoteId: i > 0 && isHumanSlot ? remoteListForSpawn[i - 1]?.id : null, laneOffset: laneSign, laneTimer: 1.5+i*0.6, tPos: Math.max(0, (2 + i*2) / TRACK_SAMPLES), reverseTimer: 0, tumbleTimer: 0 };
+          const k = { id, slot: grid[i], mesh, pos, angle: sAngle, speed: 0, vy: 0, steerVisual: 0, sampleIdx: 0, lap: 1, maxSampleInLap: 0, progress: i===0?0:-0.001*i, isPlayer: i===0, isRemoteHuman: i > 0 && isHumanSlot, remoteId: i > 0 && isHumanSlot ? remoteListForSpawn[i - 1]?.id : null, laneOffset: laneSign, laneTimer: 1.5+i*0.6, tPos: Math.max(0, (2 + i*2) / TRACK_SAMPLES), reverseTimer: 0, tumbleTimer: 0 };
           allKarts.push(k); if (i === 0) player = k; else rivals.push(k);
         });
         try { refreshDrywellShowroom(); } catch (err) { console.warn('showroom refresh:', err); }
@@ -6183,13 +6365,23 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       }
 
       function ordinal(n) { return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`; }
+      let warmGroup = null;
+      function warmShaders() {
+        if (!warmGroup) { warmGroup = new THREE.Group(); warmGroup.visible = false; warmGroup.add(spikeStrip(false), spikeStrip(true), zapBolt()); scene.add(warmGroup); }
+        try { renderer.compile(scene, camera); } catch (_) {}
+      }
+      function powerStart() {
+        player.speed = Math.max(player.speed, CHARS[player.id].maxSpeed * 1.28);
+        driftBoostTimer = Math.max(driftBoostTimer, 1.35);
+        playChime('boost'); showToast('POWER START!');
+      }
       function startRace() {
         if (!startingFromLobby) leaveMatch();
         startingFromLobby = false;
         ensureAudio(); buildTrackEnvironment(selectedMap); spawnRacers(); allKarts.forEach(resetDriver);
         mysteryBoxes.forEach(b => { b.active = true; b.respawnTimer = 0; b.mesh.visible = true; });
         osmosisPuffs.forEach(p => scene.remove(p.mesh)); osmosisPuffs = []; osmosisTimer = 0;
-        roadTraps.forEach(tr => scene.remove(tr.mesh)); roadTraps = []; quips = 0; quipAt = -99;
+        roadTraps.forEach(tr => scene.remove(tr.mesh)); roadTraps = []; evOut = []; botWire.clear(); poppedStrips.clear(); quips = 0; quipAt = -99;
         homingProjectiles.forEach(hp => scene.remove(hp.mesh)); homingProjectiles = [];
         if (mega) { mega.flight = null; mega.timer = 0; mega.warned = 0; }
         build = []; buildHudKey = ''; lastSafeIdx = 0; player.grounded = true; player.yawCmd = 0; player.thumb = 0; player.camTurn = 0; player.hopT = player.slide = player.pressT = player.lipT = player.counterT = player.adj = 0; player.lipKick = player.broke = player.drifting = false; player.airHop = false; player.hopArm = player.wasHop = false; player.safeT = 0; player.camLag = 0; player.camWant = undefined; player.airT = 0; player.midAir = false; raceTime = 0; heldItem = null; activeBuff = null; atomPouch = { H: 0, O: 0, C: 0, M: 0 }; isDrifting = false; driftCharge = 0; driftBoostTimer = 0; pitCooldown = 0; lastSectorIdx = -1; nextCpIdx = 1; if (cpHud) cpHud.textContent = 'CP 0/3';
@@ -6199,7 +6391,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (rescueState.carrierMesh) rescueState.carrierMesh.visible = false;
         setLookBehind(false); syncItemButton(); buffHud.classList.remove('show','co2','ch4'); wobHud.style.display = 'none';
         renderBuildHud(); if (rpgRankBar) rpgRankBar.innerHTML = '';   // no leftovers from the last race during the countdown
-        { const lapEl = document.getElementById('mid-lap-timer'); if (lapEl) lapEl.textContent = '1st lap · 0.00s'; }
+        setText(midLapTimer, '1st lap · 0.00s');
         queueActive = false; queueTimer = 0;
         const playBtn = document.getElementById('play-btn');
         if (playBtn) playBtn.textContent = 'PLAY';
@@ -6212,10 +6404,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }); titleScreen.classList.add('hidden'); finishScreen.classList.add('hidden'); crowHeckle.classList.remove('show');
         startLightState = { active: true, elapsed: 0, revScore: 0, lampStage: 0 };
         hushSay(); sayHome(selectedChar, selectedMap);
+        warmShaders();   // build every shader now, behind the start lights, so nothing stutters mid-race
         const slEl = document.getElementById('start-lights');
         ['lamp-1','lamp-2','lamp-3'].forEach(id => document.getElementById(id)?.classList.remove('on'));
         if (slEl) slEl.classList.add('show');
-        showToast('HOLD GAS FOR POWER START');
+        showToast('HIT GAS ON GREEN FOR POWER START');
       }
       function getPlayerRank() { let r = 1; for (const o of rivals) if (o.progress > player.progress) r++; return r; }
       let victoryAnim = { active: false, timer: 0, baseY: 0, ring: null };
@@ -6229,16 +6422,16 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         grantSkillXp(rank === 1 ? 80 : (rank === 2 ? 50 : 25));
         if (isRankedMatch) {
           rankStars = Math.max(0, rankStars + starDelta);
-          try { localStorage.setItem(RANK_KEY, String(rankStars)); } catch (_) {}
+          try { store.setItem(RANK_KEY, String(rankStars)); } catch (_) {}
         }
         const comboBest = setComboBest(selectedMap, selectedTheme, selectedChar, raceTime);
         const lbKey = `${MAPS[selectedMap].name}·${THEMES[selectedTheme].label}·${CHARS[selectedChar].name}`;
         const lb = loadLb();
-        if (!lb[lbKey] || raceTime < lb[lbKey].time) { lb[lbKey] = { time: raceTime, bestLap: raceTime / TOTAL_LAPS, char: selectedChar, mapId: selectedMap }; try { localStorage.setItem(LB_KEY, JSON.stringify(lb)); } catch (_) {} }
+        if (!lb[lbKey] || raceTime < lb[lbKey].time) { lb[lbKey] = { time: raceTime, bestLap: raceTime / TOTAL_LAPS, char: selectedChar, mapId: selectedMap }; try { store.setItem(LB_KEY, JSON.stringify(lb)); } catch (_) {} }
         publishFirebaseRunBest(selectedMap, selectedChar, raceTime, raceTime / TOTAL_LAPS);
         renderLb();
         bestHud.textContent = `BEST ${comboBest.toFixed(2)}s`;
-        if (!bestTime || raceTime < bestTime) { bestTime = raceTime; try { localStorage.setItem(BEST_KEY, String(bestTime)); } catch (_) {} }
+        if (!bestTime || raceTime < bestTime) { bestTime = raceTime; try { store.setItem(BEST_KEY, String(bestTime)); } catch (_) {} }
         if (player && player.mesh) {
           victoryAnim.active = true;
           victoryAnim.timer = 0;
@@ -6311,7 +6504,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
       async function askKartModel(kartId, promptText) {
         const model = KART_API_MODELS[kartId] || 'gemini-2.5-flash-lite';
-        const key = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        const key = (store.getItem(API_KEY_STORAGE) || '').trim();
         const label = CHARS[kartId]?.name || kartId.toUpperCase();
         if (!key) {
           const fallbacks = {
@@ -6344,7 +6537,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             bestTime, activeLoadout,
             lap: player ? player.lap : 1
           };
-          localStorage.setItem(SAVE_GAME_KEY, JSON.stringify(snap));
+          store.setItem(SAVE_GAME_KEY, JSON.stringify(snap));
           showToast('GAME SAVED');
           appendShedMsg('SHED', 'SAVE', `Snapshot saved (${MAPS[selectedMap].name}, ${CHARS[selectedChar].name}).`);
         } catch (_) { showToast('SAVE ERR'); }
@@ -6393,7 +6586,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
         if (queueActive) queueStep(dt);
         if (apiCalloutCooldown > 0) apiCalloutCooldown = Math.max(0, apiCalloutCooldown - dt);
-        if (pitCooldown > 0) { pitCooldown = Math.max(0, pitCooldown - dt); pitHud.textContent = `PIT ${pitCooldown.toFixed(1)}s`; } else pitHud.textContent = 'PIT: READY';
+        if (pitCooldown > 0) { pitCooldown = Math.max(0, pitCooldown - dt); setText(pitHud, `PIT ${pitCooldown.toFixed(1)}s`); } else setText(pitHud, 'PIT: READY');
 
         mysteryBoxes.forEach(b => {
           if (b.active) { b.mesh.rotation.y += dt*2.2; b.mesh.position.y = b.basePos.y + Math.sin(nowSec*3 + b.sampleIdx)*0.35; }
@@ -6430,14 +6623,12 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         }
 
         if (startLightState.active) {
-          startLightState.elapsed += dt;
+          const wall = raceGoAt ? (serverNow() - raceGoAt) / 1000 : NaN;   // the whole lobby counts down on the server's clock
+          startLightState.elapsed = wall > -5 && wall < 8 ? wall : startLightState.elapsed + dt;
+          netSendTimer += dt;
+          if (netSendTimer >= 0.1) { netSendTimer = 0; broadcastPlayerState(); }   // say you are there while the lights run
           input.brakeTap = false;
-          const gasBtnEl = document.getElementById('btn-gas');
-          if (gasBtnEl) {
-            const inWindow = startLightState.elapsed >= 1.58 && startLightState.elapsed <= 2.05;
-            gasBtnEl.classList.toggle('skill-window', inWindow);
-          }
-          const gasHeldNow = input.gas || joy.throttle > 0.05;
+          const gasHeldNow = startGasCheck();
           if (engine && !muted && audioCtx) { engine.set(gasHeldNow ? 16 + Math.sin(startLightState.elapsed * 30) * 2 : 0, false, audioCtx.currentTime); engGain.gain.setTargetAtTime(ENGINE_VOL, audioCtx.currentTime, 0.08); }
           const l1 = document.getElementById('lamp-1');
           const l2 = document.getElementById('lamp-2');
@@ -6448,38 +6639,14 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           if (startLightState.elapsed >= 1.05 && startLightState.lampStage < 2) {
             startLightState.lampStage = 2; l2?.classList.add('on'); playChime('item');
           }
-          if (gasHeldNow && startLightState.elapsed < 1.35) {
-            startLightState.earlyRev = (startLightState.earlyRev || 0) + dt * 2.0;
-          }
-          if (gasHeldNow && startLightState.elapsed >= 1.58 && startLightState.elapsed <= 2.05) {
-            startLightState.timedHit = true;
-          }
-          if (startLightState.elapsed >= 1.75 && startLightState.lampStage < 3) {
+          if (startLightState.elapsed >= GREEN_AT) {   // green: everyone goes, right now
             startLightState.lampStage = 3; document.getElementById('home-say')?.classList.add('high');
             l1?.classList.remove('on'); l2?.classList.remove('on'); l3?.classList.add('on');
             if (player.mesh?.bodyGroup) player.mesh.bodyGroup.position.y = 0;
-            if (startLightState.timedHit && (startLightState.earlyRev || 0) < 1.15) {
-              player.speed = CHARS[player.id].maxSpeed * 1.28;
-              driftBoostTimer = 1.35;
-              playChime('boost');
-              showToast('POWER START!');
-            } else if ((startLightState.earlyRev || 0) >= 1.15) {
-              player.speed = 6;
-              stewState.wobble = Math.min(2.6, stewState.wobble + 0.65);
-              playChime('item');
-              showToast('TOO EARLY! SPINOUT');
-            } else {
-              playChime('boost');
-              showToast('GO!');
-            }
-          }
-          if (startLightState.elapsed >= 2.25) {
-            startLightState.active = false;
-            document.getElementById('start-lights')?.classList.remove('show');
-            document.getElementById('btn-gas')?.classList.remove('skill-window');
-            rivals.forEach((r) => {
-              if (r.ai?.start) { r.speed = CHARS[r.id].maxSpeed * 1.28; r.boostT = 1.35; }
-            });
+            startLightState.active = false; startLightState.tail = true;
+            document.getElementById('btn-gas')?.classList.add('skill-window');
+            rivals.forEach((r) => { if (r.ai?.start) { r.speed = CHARS[r.id].maxSpeed * 1.28; r.boostT = 1.35; } });
+            if (startLightState.timedHit) powerStart(); else { playChime('boost'); showToast('GO!'); }
           }
           // Subtle engine rev vibration on the grid
           if (player.mesh?.bodyGroup) {
@@ -6489,21 +6656,31 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           camera.lookAt(player.pos.x + Math.sin(player.angle)*10, player.pos.y+2.2, player.pos.z + Math.cos(player.angle)*10);
           return;
         }
+        if (startLightState.tail) {   // just after green: a press now still counts
+          startLightState.elapsed += dt;
+          if (!startLightState.timedHit) { startGasCheck(); if (startLightState.timedHit) powerStart(); }
+          if (startLightState.elapsed > GREEN_AT + PRESS_LATE) {
+            startLightState.tail = false;
+            document.getElementById('start-lights')?.classList.remove('show');
+            document.getElementById('btn-gas')?.classList.remove('skill-window');
+          }
+        }
         // Active roadTraps tick: slow & spin on contact, or clear with H2O/boost; the same for every kart
         for (let ti = roadTraps.length - 1; ti >= 0; ti--) {
           const tr = roadTraps[ti];
           tr.ttl -= dt;
           if (tr.hitCooldown > 0) tr.hitCooldown = Math.max(0, tr.hitCooldown - dt);
           if (tr.ttl <= 0) { scene.remove(tr.mesh); roadTraps.splice(ti, 1); continue; }
+          if (tr.ttl < 0.35) tr.mesh.scale.setScalar(tr.ttl / 0.35);   // sinks away rather than blinking out
           for (const k of allKarts) {
-            // whoever drops the spikes gets a moment to drive off them
-            if (k.isRemoteHuman || (k === tr.owner && tr.ttl > 40.5) || k.pos.distanceTo(tr.pos) >= 6.5 || k.pos.y - tr.pos.y > 0.7) continue;
+            if (k !== player && !k.botDriven) continue;   // another phone runs that kart and will say if it hit
+            // whoever laid it starts on top of it: it is live for them too as soon as they have driven off
+            if (k === tr.owner && !tr.clear) { tr.clear = k.pos.distanceTo(tr.pos) > 7.5; continue; }
+            if (k.pos.distanceTo(tr.pos) >= 6.5 || k.pos.y - tr.pos.y > 0.7) continue;
             const me = k === player;
-            const shield = buffOf(k)?.type === 'SHD';
-            if (shield || buffOf(k)?.type === 'H2O' || boostedOf(k)) {
-              scene.remove(tr.mesh);
-              roadTraps.splice(ti, 1);
-              if (me) { stewState.wobble = 0; playChime('boost'); showToast(shield ? 'SHIELD · SPIKES POPPED' : 'BOOST · CUT THROUGH THE SPIKES'); }
+            if (buffOf(k)?.type === 'SHD') {
+              scene.remove(tr.mesh); roadTraps.splice(ti, 1); share('p', tr.id);
+              if (me) { stewState.wobble = 0; playChime('boost'); showToast('SHIELD · SPIKES POPPED'); }
               break;
             }
             if (tr.hitCooldown > 0) continue;
@@ -6513,17 +6690,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             if (me) {
               stewState.wobble = Math.min(2.6, stewState.wobble + 0.85);
               playChime('item');
-              showToast(tr.owner === player && (player.lap || 1) > (tr.ownerLap || 1) ? 'OWN SPIKES NEXT LAP!' : 'TIRE SPIKES! SPINOUT');
+              showToast('TIRE SPIKES! SPINOUT');
             }
-            scene.remove(tr.mesh); roadTraps.splice(ti, 1);   // one spin and it is gone, like a banana
+            scene.remove(tr.mesh); roadTraps.splice(ti, 1); share('p', tr.id);   // one spin and it is gone, like a banana
             break;
           }
         }
-        if ((player.spinTimer || 0) > 0) {
-          player.spinTimer = Math.max(0, player.spinTimer - dt);
-          player.angle += dt * 14.5;
-          player.speed = Math.min(player.speed, 14);
-        }
+        spinOut(player, dt);
         // Guided homing projectiles: lock onto nearest rival OR road spike trap
         for (let hi = homingProjectiles.length - 1; hi >= 0; hi--) {
           const hp = homingProjectiles[hi];
@@ -6531,11 +6704,11 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
           if (hp.ttl <= 0) { scene.remove(hp.mesh); homingProjectiles.splice(hi, 1); continue; }
           let targetPos = null, targetKind = null, targetObj = null, bestD = 95.0;
           for (const o of allKarts) {
-            if (o === hp.owner || (o.isRemoteHuman && hp.owner !== player)) continue;
+            if (o === hp.owner || (hp.lock ? o !== hp.lock : o.isRemoteHuman && hp.owner !== player && !sharing())) continue;
             const d = hp.pos.distanceTo(o.pos);
             if (d < bestD) { bestD = d; targetPos = o.pos; targetKind = 'kart'; targetObj = o; }
           }
-          roadTraps.forEach((tr) => {
+          if (!hp.lock) roadTraps.forEach((tr) => {
             const d = hp.pos.distanceTo(tr.pos);
             if (d < bestD * 0.92) { bestD = d; targetPos = tr.pos; targetKind = 'trap'; targetObj = tr; }
           });
@@ -6557,8 +6730,9 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
             scene.remove(hp.mesh);
             homingProjectiles.splice(hi, 1);
             if (targetKind === 'kart') {
-              if (hurtKart(targetObj, 0.25, 4, 1.35)) {
-                targetObj.vy = 6.5;
+              const mine = targetObj === player || targetObj.botDriven;   // only the phone that runs a kart decides what a hit does to it
+              if (mine ? hurtKart(targetObj, 0.25, 4, 1.35) : buffOf(targetObj)?.type !== 'SHD') {
+                if (mine) targetObj.vy = 6.5;
                 playChime('boost');
                 if (hp.owner === player) showToast(`ZAP HIT ${CHARS[targetObj.id].name}!`);
                 else if (targetObj === player) showToast(`${CHARS[hp.owner.id].name} ZAPPED YOU!`);
@@ -6567,6 +6741,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
               scene.remove(targetObj.mesh);
               const ti = roadTraps.indexOf(targetObj);
               if (ti !== -1) roadTraps.splice(ti, 1);
+              if (hp.owner === player || hp.owner.botDriven) share('p', targetObj.id);
               playChime('boost');
               showToast('TRAP DESTROYED!');
             }
@@ -6591,7 +6766,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (stewState.padBoostTimer > 0) stewState.padBoostTimer = Math.max(0, stewState.padBoostTimer - dt);
         stewState.wobble = Math.max(0, stewState.wobble - dt * 0.5);
         if (stewState.wobble <= 0.02) { stewState.stormCombo = 0; wobHud.style.display = 'none'; }
-        else { wobHud.style.display = 'inline-flex'; wobHud.textContent = `WOB x${stewState.stormCombo || 1}`; }
+        else { wobHud.style.display = 'inline-flex'; setText(wobHud, `WOB x${stewState.stormCombo || 1}`); }
 
         const ground = groundUnder(player), { closest, groundY, onShortcut } = ground;
         const offRoad = Boolean(ground.here && ground.here.kind === 'grass') && !(player.airT > 0.12 && !player.airHop) && !(activeBuff?.type === 'H2O');
@@ -6754,40 +6929,24 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         // Kart-to-kart horizontal bump response (cooldown prevents jitter)
         allKarts.forEach(k => { k._bumpCd = Math.max(0, (k._bumpCd || 0) - dt); });
         if (onlineEnabled) for (const id of remoteRacers.keys()) if (!rivals.some(r => r.remoteId === id)) { const spare = rivals.find(r => !r.isRemoteHuman); if (spare) { spare.isRemoteHuman = true; spare.remoteId = id; } }
+        pickCaller();
+        const following = sharing() && hostId !== getWriteId();
         rivals.forEach((r) => {
           const rem = onlineEnabled && r.isRemoteHuman ? remoteRacers.get(r.remoteId) : null;   // a player who leaves hands the kart to a bot
-          r.botDriven = !rem;
-          if (rem) {
-            if (typeof rem.x === 'number' && typeof rem.z === 'number') {
-              r.pos.x += (rem.x - r.pos.x) * Math.min(1, dt * 10);
-              r.pos.z += (rem.z - r.pos.z) * Math.min(1, dt * 10);
-              if (typeof rem.y === 'number') r.pos.y += (rem.y - r.pos.y) * Math.min(1, dt * 10);
-              if (typeof rem.angle === 'number') r.angle = rem.angle;
-            }
-            if (typeof rem.lap === 'number') r.lap = rem.lap;
-            if (typeof rem.progress === 'number') r.progress = rem.progress;
-            r.mesh.group.position.copy(r.pos);
-            r.mesh.group.rotation.y = r.angle;
-            if (r.mesh.rivalArrowMesh) {
-              r.mesh.rivalArrowMesh.visible = true;
-              r.mesh.rivalArrowMesh.lookAt(camera.position);
-            }
-            if (r.mesh.shadowMesh) { r.mesh.shadowMesh.position.set(r.pos.x, r.pos.y + 0.07, r.pos.z); r.mesh.shadowMesh.rotation.y = r.angle; }
-            return;
-          }
-          if (r.mesh.rivalArrowMesh) {
-            r.mesh.rivalArrowMesh.visible = false;
-          }
-          botStep(r, dt);
+          r.botDriven = !rem && !following;
+          if (r.mesh.rivalArrowMesh) r.mesh.rivalArrowMesh.visible = Boolean(rem);
+          if (!r.botDriven) mirrorKart(r, rem || botWire.get(r.slot), dt);
+          else { if (r.mirrored) wakeBot(r); botStep(r, dt); }
           bumpKarts(player, r);
         });
-        // bots shoulder each other the same way
-        for (let i = 0; i < rivals.length; i++) for (let j = i + 1; j < rivals.length; j++) if (rivals[i].botDriven && rivals[j].botDriven) bumpKarts(rivals[i], rivals[j]);
+        // the others shoulder each other the same way
+        for (let i = 0; i < rivals.length; i++) for (let j = i + 1; j < rivals.length; j++) if (rivals[i].botDriven || rivals[j].botDriven) bumpKarts(rivals[i], rivals[j]);
 
         const camDir = lookBehind ? -1 : 1, want = player.angle + (player.camTurn || 0);
         const turned = Math.atan2(Math.sin(want - (player.camWant ?? want)), Math.cos(want - (player.camWant ?? want)));
         let behind = (player.camLag || 0) + turned; player.camWant = want;
-        behind -= Math.max(-CAM_SPIN * dt, Math.min(CAM_SPIN * dt, behind * Math.min(1, dt * CAM_EASE)));
+        if (player.spinTimer > 0) behind = Math.atan2(Math.sin(behind), Math.cos(behind));   // spun out: the view holds still and the kart whirls in front of it
+        else behind -= Math.max(-CAM_SPIN * dt, Math.min(CAM_SPIN * dt, behind * Math.min(1, dt * CAM_EASE)));
         if (Math.abs(behind) > 5.5) behind -= Math.sign(behind) * Math.PI * 2;
         player.camLag = behind; const view = want - behind;
         const eyeY = player.airHop ? player.pos.y - Math.max(0, player.pos.y - player.hopBase) * 0.7 : player.pos.y;
@@ -6796,49 +6955,38 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
 
         if (engine && !muted && audioCtx) { engine.set(player.speed, boostedNow, audioCtx.currentTime); engGain.gain.setTargetAtTime(ENGINE_VOL, audioCtx.currentTime, 0.08); }
         const pRank = getPlayerRank();
-        posHud.textContent = `${ordinal(pRank)} / 4`;
-        if (rpgRankBar && allKarts.length) {
-          const ordered = [...allKarts].sort((a, b) => b.progress - a.progress);
-          const spdColor = (kmh) => {
-            const t = Math.max(0, Math.min(1, kmh / 185));
-            const hue = Math.round(125 * (1 - t)); // 125 (green) -> 0 (red)
-            return `hsl(${hue}, 95%, 60%)`;
-          };
-          rpgRankBar.innerHTML = ordered.map((k, idx) => {
-            const cls = k.isPlayer ? 'rpg-slot is-player' : 'rpg-slot';
-            const port = getRacerPortrait(k.id).url;
-            const kLap = Math.min(TOTAL_LAPS, k.lap || 1);
-            const kSpd = Math.round(Math.abs(k.speed || 0) * 3.1);
-            const badge = k.isPlayer ? `${getRankBadge(rankStars).short}·LV${getSkillLevel()}` : getRankBadge(idx * 2).short;
-            const rivalTag = k.isRemoteHuman ? ' · RIVAL' : '';
-            return `<span class="${cls}"><img class="rpg-portrait" src="${port}" alt="${k.id}" /><span class="rpg-meta"><span class="rpg-top">${ordinal(idx + 1)} · ${badge}${rivalTag}</span><span class="rpg-sub">${ordinal(kLap)} lap · <span class="rpg-spd" style="color:${spdColor(kSpd)};">${kSpd}</span></span></span></span>`;
-          }).join('');
-        }
+        setText(posHud, `${ordinal(pRank)} / 4`);
+        rankAt -= dt;
+        if (rpgRankBar && allKarts.length && (rankAt <= 0 || !rpgRankBar.firstChild)) { rankAt = 0.1; renderRankBar(); }
         const curLap = Math.min(TOTAL_LAPS, player.lap);
-        lapHud.textContent = `LAP ${curLap}/${TOTAL_LAPS}`;
-        const midLapTimer = document.getElementById('mid-lap-timer');
-        if (midLapTimer) midLapTimer.textContent = `${ordinal(curLap)} lap · ${raceTime.toFixed(2)}s`;
+        setText(lapHud, `LAP ${curLap}/${TOTAL_LAPS}`);
+        setText(midLapTimer, `${ordinal(curLap)} lap · ${raceTime.toFixed(2)}s`);
         netSendTimer += dt;
         if (netSendTimer >= 0.08) {
           netSendTimer = 0;
           broadcastPlayerState();
           pruneStalePeers();
-          if (netHud) netHud.textContent = !onlineEnabled ? 'BOTS' : (isRankedMatch ? 'PRIO RANK' : 'FUN');
+          setText(netHud, !onlineEnabled ? 'BOTS' : (isRankedMatch ? 'PRIO RANK' : 'FUN'));
         }
-        spdHud.textContent = `${Math.round(Math.abs(player.speed)*3.1)} KM/H`;
-        timeHud.textContent = `⏱ ${raceTime.toFixed(2)}s`;
+        setText(spdHud, `${Math.round(Math.abs(player.speed)*3.1)} KM/H`);
+        setText(timeHud, `⏱ ${raceTime.toFixed(2)}s`);
       }
 
+      let miniBg = null, miniFor = null;   // the road outline is drawn once per map, then stamped
       function drawMinimap() {
         const mw = minimap.width, mh = minimap.height; mctx.clearRect(0, 0, mw, mh);
         const spanX = Math.max(1, mapBounds.maxX - mapBounds.minX), spanZ = Math.max(1, mapBounds.maxZ - mapBounds.minZ);
         const toX = x => ((x - mapBounds.minX)/spanX)*(mw-18)+9, toY = z => ((z - mapBounds.minZ)/spanZ)*(mh-18)+9;
-        mctx.lineWidth = 3.5;
-        for (let i = 0; i < TRACK_SAMPLES; i++) {
-          const p1 = sampledPoints[i], p2 = sampledPoints[(i+1)%TRACK_SAMPLES];
-          mctx.strokeStyle = SECTORS[Math.floor((i/TRACK_SAMPLES)*4)%4].color;
-          mctx.beginPath(); mctx.moveTo(toX(p1.x), toY(p1.z)); mctx.lineTo(toX(p2.x), toY(p2.z)); mctx.stroke();
+        if (miniFor !== sampledPoints) {
+          miniFor = sampledPoints; miniBg = miniBg || document.createElement('canvas'); miniBg.width = mw; miniBg.height = mh;
+          const g = miniBg.getContext('2d'); g.lineWidth = 3.5; g.lineJoin = g.lineCap = 'round';
+          for (let q = 0; q < 4; q++) {
+            g.strokeStyle = SECTORS[q].color; g.beginPath();
+            for (let i = Math.ceil(q * TRACK_SAMPLES / 4); i <= Math.ceil((q + 1) * TRACK_SAMPLES / 4); i++) { const p = sampledPoints[i % TRACK_SAMPLES]; if (p) g.lineTo(toX(p.x), toY(p.z)); }
+            g.stroke();
+          }
         }
+        mctx.drawImage(miniBg, 0, 0);
         if (train) {
           mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 2.6; mctx.setLineDash([2, 2]); mctx.beginPath();
           mctx.moveTo(toX(train.p.x - train.r.x * 34), toY(train.p.z - train.r.z * 34)); mctx.lineTo(toX(train.p.x + train.r.x * 34), toY(train.p.z + train.r.z * 34)); mctx.stroke(); mctx.setLineDash([]);
@@ -6867,20 +7015,46 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         });
       }
 
-      let lastTs = 0, lagStrikes = 0;
+      // ---- stay smooth on any phone: sharpness only drops while frames are being missed, and comes back when they are not ----
+      const DPR_TOP = Math.min(window.devicePixelRatio || 1, 2), DPR_LOW = Math.min(window.devicePixelRatio || 1, 1);
+      const pace = { dpr: DPR_TOP, seen: [], raw: [], calm: 0, ceil: 9, ceilUntil: 0, capped: false, half: false, skip: false };
+      function setSharpness(d) { if (d !== pace.dpr) { pace.dpr = d; renderer.setPixelRatio(d); } }
+      const quant = (list, q) => list[Math.min(list.length - 1, Math.floor(list.length * q))];
+      function judgeRefresh() {   // a 90+ Hz screen this phone cannot keep fed feels jerky: a steady half rate is smoother
+        const g = pace.raw.splice(0).sort((x, y) => x - y);
+        if (quant(g, 0.1) < 10.5 && g.filter(x => x > quant(g, 0.1) * 1.5).length > g.length * 0.3) pace.half = true;
+      }
+      function judgeFrames(now) {
+        const g = pace.seen.splice(0).sort((x, y) => x - y), late = g.filter(x => x > 21).length / g.length;
+        if (late > 0.25) {
+          pace.calm = 0;
+          // already at the lowest and still a dead-even 30: the phone is capping itself (battery saver), so keep it sharp
+          if (pace.dpr <= DPR_LOW && quant(g, 0.1) > 30 && quant(g, 0.9) < 37) { pace.capped = true; setSharpness(DPR_TOP); }
+          else if (pace.dpr > DPR_LOW) { pace.ceil = pace.dpr; pace.ceilUntil = now + 40000; setSharpness(Math.max(DPR_LOW, pace.dpr - 0.25)); }
+        } else if (late < 0.04 && pace.dpr < DPR_TOP) {
+          if (++pace.calm >= 5 && (pace.dpr + 0.25 < pace.ceil || now > pace.ceilUntil)) { pace.calm = 0; setSharpness(Math.min(DPR_TOP, pace.dpr + 0.25)); }
+        } else pace.calm = 0;
+      }
+
+      let lastTs = 0, lastRaf = 0, lagStrikes = 0, miniAt = 0;
       wkHooks.softReload = function softReload(reason = 'lag') {
         lagStrikes = 0;
         osmosisPuffs.forEach(p => scene.remove(p.mesh)); osmosisPuffs = [];
         clearFx();
-        if (renderer && renderer.setPixelRatio) renderer.setPixelRatio(1);
+        setSharpness(DPR_LOW); pace.ceil = DPR_LOW + 0.25; pace.ceilUntil = performance.now() + 40000;
         showToast('SMOOTH RELOAD');
         wkHooks.emit('soft_reload', { reason });
       };
       // with real people on the track nobody gets to stop the clock
       function othersOnTrack() { return !!(onlineEnabled && remoteRacers && [...remoteRacers.values()].some(e => !(e.progress > TOTAL_LAPS))); }
       function loop(ts) {
+        const gap = ts - lastRaf; lastRaf = ts;
+        const measure = gameState === 'play' && !startLightState.active && !document.hidden;
+        if (measure && !pace.half && gap > 0 && gap < 250) { pace.raw.push(gap); if (pace.raw.length >= 120) judgeRefresh(); }
+        if (pace.half && (pace.skip = !pace.skip)) { requestAnimationFrame(loop); return; }
         const rawDt = (ts - lastTs) / 1000 || 0.016;
         lastTs = ts;
+        if (measure && !pace.capped && rawDt < 0.25) { pace.seen.push(rawDt * 1000); if (pace.seen.length >= 60) judgeFrames(ts); }
         if (rawDt > 0.14) lagStrikes++;
         else lagStrikes = Math.max(0, lagStrikes - 0.25);
         if (lagStrikes >= 6 && gameState === 'play') {
@@ -6892,7 +7066,7 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
         if (engGain && audioCtx && (paused || gameState !== 'play')) engGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.06);
         ambientTick();
         renderer.render(scene, camera);
-        if (lagStrikes < 3) drawMinimap();
+        if (gameState === 'play' && ts - miniAt > 48) { miniAt = ts; drawMinimap(); }   // 20 times a second is plenty for a little map
         requestAnimationFrame(loop);
       }
       window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
@@ -6900,13 +7074,13 @@ BASE: index-v18-depth67 | FIX: TDZ guard + per-map bests + K'NEX rig + ramp tang
       const privacySheet = document.getElementById('online-privacy-sheet');
       const privacyOkBtn = document.getElementById('privacy-ok-btn');
       privacyOkBtn?.addEventListener('click', () => {
-        try { localStorage.setItem(PRIVACY_ACK_KEY, '1'); } catch (_) {}
+        try { store.setItem(PRIVACY_ACK_KEY, '1'); } catch (_) {}
         privacySheet?.classList.remove('show');
       });
-      if (!localStorage.getItem(PRIVACY_ACK_KEY)) {
+      if (!store.getItem(PRIVACY_ACK_KEY)) {
         privacySheet?.classList.add('show');
       }
-      window.onload = () => { document.body.classList.add('in-menu'); trackGroup.visible = false; drywellHub.visible = true; spawnRacers(); requestAnimationFrame(loop); };
+      window.onload = () => { document.body.classList.add('in-menu'); trackGroup.visible = false; drywellHub.visible = true; spawnRacers(); requestAnimationFrame(loop); loadFirebase(); };
     })();
   </script>
 </body>
