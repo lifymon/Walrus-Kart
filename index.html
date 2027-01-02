@@ -1917,7 +1917,7 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
         syncMolKettleHud();
       }
 
-      const input = { left: false, right: false, gas: false, brake: false };
+      const input = { left: false, right: false, gas: false, brake: false };   // input.gasUp: gas was just let go, which hops
       const joy = { active: false, pointerId: null, steer: 0, throttle: 0 };
 
       // the spike strip is welded once per colour; every drop after that is just a copy that shares the same buffers
@@ -2034,7 +2034,7 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
         const k = e.key.toLowerCase();
         if (k === 'arrowleft' || k === 'a') input.left = false;
         if (k === 'arrowright' || k === 'd') input.right = false;
-        if (k === 'arrowup' || k === 'w') input.gas = false;
+        if (k === 'arrowup' || k === 'w') { if (input.gas) input.gasUp = true; input.gas = false; }
         if (k === 'arrowdown' || k === 's') input.brake = false;
         if (k === 'b' || k === 'c') setLookBehind(false);
       });
@@ -2042,7 +2042,7 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
       function bindTouch(id, key) {
         const el = document.getElementById(id);
         el.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); input[key] = true; if (key === 'brake') input.brakeTap = true; el.classList.add('active'); });
-        const end = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
+        const end = (e) => { e.preventDefault(); if (key === 'gas' && e.type === 'pointerup' && input.gas) input.gasUp = true; input[key] = false; el.classList.remove('active'); };
         ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev => el.addEventListener(ev, end));
       }
       bindTouch('btn-gas', 'gas'); bindTouch('btn-brake', 'brake');
@@ -4517,15 +4517,16 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
         // SQUARE: one short CTR hop on each press; the nose snaps round while it is up. Held in a corner, the landing starts a drift.
         const pressed = c.tap || (square && !k.squareWas);
         k.squareWas = square;
-        k.pressT = pressed ? LIP_TIME : Math.max(0, (k.pressT || 0) - dt);
+        const jump = pressed || Boolean(c.hop && !square);   // letting go of gas hops too; with square down, square has it
+        k.pressT = jump ? LIP_TIME : Math.max(0, (k.pressT || 0) - dt);
         k.lipT = Math.max(0, (k.lipT || 0) - dt);
-        if (pressed && k.lipT > 0) k.lipKick = true;   // pressed just after leaving a ramp
-        if (pressed) k.hopArm = true;
+        if (jump && k.lipT > 0) k.lipKick = true;   // jumped just after leaving a ramp
+        if (jump) k.hopArm = true;
         k.sincePress = (k.sincePress ?? 9) + dt;
         if (pressed) { k.bite = k.sincePress < SPAM_WINDOW ? Math.min(1, (k.bite || 0) + 0.5) : 0; k.sincePress = 0; }
         if (!onFloor || k.spinTimer > 0) { k.hopArm = false; k.hopT = 0; }
         // also works just after running off an edge, to save a gap you barely missed
-        if (pressed && !k.airHop && (k.airT || 0) <= 0.25 && !(k.vy > 1) && k.speed > 10 && !carried && !flight && !(k.spinTimer > 0)) {
+        if (jump && !k.airHop && (k.airT || 0) <= 0.25 && !(k.vy > 1) && k.speed > 10 && !carried && !flight && !(k.spinTimer > 0)) {
           const t = sampledTangents[k.sampleIdx], climb = t ? t.y * k.speed * (Math.sin(k.angle) * t.x + Math.cos(k.angle) * t.z) : 0;
           k.tall = Math.abs(c.lean ?? stick) <= 0.15; k.vy = (k.tall ? HOP_VY : HOP_SMALL) + Math.max(-9, Math.min(5, climb)); k.grounded = false; k.airHop = true; k.hopBase = k.pos.y;
           starBurst(k.pos.x, k.pos.y, k.pos.z); if (me) playChime('hop');
@@ -4535,7 +4536,7 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
           k.hopArm = false; k.hopT = HOP_TIME; k.hopSide = Math.sign(stick);
           if (!k.airHop) { starBurst(k.pos.x, k.pos.y, k.pos.z); if (me) playChime('hop'); }
         }
-        if (!square) k.hopArm = false;
+        if (!square && !jump) k.hopArm = false;
 
         // DRIFT: square held in a corner slides to that side: your own steering plus a nudge. Tap it quickly again for the sharp bite.
         let kick = 0;
@@ -6837,7 +6838,7 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
           startLightState.elapsed = wall > -5 && wall < 8 ? wall : startLightState.elapsed + dt;
           netSendTimer += dt;
           if (netSendTimer >= 0.1) { netSendTimer = 0; broadcastPlayerState(); }   // say you are there while the lights run
-          input.brakeTap = false;
+          input.brakeTap = input.gasUp = false;
           const gasHeldNow = startGasCheck();
           if (engine && !muted && audioCtx) { engine.set(gasHeldNow ? 16 + Math.sin(startLightState.elapsed * 30) * 2 : 0, false, audioCtx.currentTime); engGain.gain.setTargetAtTime(engineLevel(), audioCtx.currentTime, 0.08); }
           const l1 = document.getElementById('lamp-1');
@@ -6992,9 +6993,9 @@ window.WK_VOX={"win":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAA
         const leanTo = keySteer !== 0 ? keySteer : joy.steer, calm = !player.midAir;
         const rising = Math.abs(leanTo) > Math.abs(player.thumb || 0) && leanTo * (player.thumb || 0) >= 0, step = (rising ? 4 : 10) * dt;
         const stick = player.thumb = calm ? (player.thumb || 0) + Math.max(-step, Math.min(step, leanTo - (player.thumb || 0))) : leanTo;
-        const tap = input.brakeTap; input.brakeTap = false;
+        const tap = input.brakeTap, hop = input.gasUp; input.brakeTap = input.gasUp = false;
         player.drifting = isDrifting; player.charge = driftCharge; player.boostT = driftBoostTimer;
-        driveKart(player, { gas: gasActive, square, stickBack, stick, lean: leanTo, sens: activeLoadout.sens, tap }, dt,
+        driveKart(player, { gas: gasActive, square, stickBack, stick, lean: leanTo, sens: activeLoadout.sens, tap, hop }, dt,
           { cfg: pCfg, tire, driftChg: activeLoadout.driftChg, speedMult, maxSpd: topSpeed(player, speedMult, offRoad), onShortcut });
         isDrifting = player.drifting; driftCharge = player.charge; driftBoostTimer = player.boostT;
         hazardCollide(player, dt);
